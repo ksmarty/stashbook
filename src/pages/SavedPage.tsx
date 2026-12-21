@@ -56,15 +56,11 @@ export function SavedPage() {
   };
 
   return (
-    <div className="page saved-page">
+    <div className={`page saved-page${saved.length === 0 ? ' saved-page-empty' : ''}`}>
       <header className="page-header">
         <div>
           <h1>Try list</h1>
         </div>
-        <Link to="/" className="btn btn-primary">
-          <Search size={18} aria-hidden="true" />
-          Search
-        </Link>
       </header>
 
       {saved.length === 0 ? (

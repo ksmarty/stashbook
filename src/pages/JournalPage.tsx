@@ -145,11 +145,11 @@ export function JournalPage() {
           <span className="stat-label">Entries</span>
           <strong className="stat-value">{stats.total}</strong>
           <span className="stat-sub">
-            {stats.uniqueProducts} {stats.uniqueProducts === 1 ? 'product' : 'products'} tried
+            {stats.uniqueProducts} {stats.uniqueProducts === 1 ? 'product' : 'products'}
           </span>
         </div>
         <div className="stat-card">
-          <span className="stat-label">Average rating</span>
+          <span className="stat-label">Avg rating</span>
           <strong className="stat-value stat-value-star">
             {stats.averageRating !== null ? (
               <>
@@ -167,7 +167,9 @@ export function JournalPage() {
         <div className="stat-card">
           <span className="stat-label">Top category</span>
           <strong className="stat-value stat-value-text">{stats.topType ? typeLabel(stats.topType.type) : '—'}</strong>
-          <span className="stat-sub">{stats.topType ? `${stats.topType.count} entries` : '—'}</span>
+          <span className="stat-sub">
+            {stats.topType ? `${stats.topType.count} ${stats.topType.count === 1 ? 'entry' : 'entries'}` : '—'}
+          </span>
         </div>
         <div className="stat-card">
           <span className="stat-label">Favourites</span>
@@ -196,26 +198,19 @@ export function JournalPage() {
               </button>
             )}
           </label>
-          <div className="view-toggle" role="group" aria-label="Journal view">
-            <button
-              type="button"
-              className={view === 'list' ? 'active' : ''}
-              aria-pressed={view === 'list'}
-              onClick={() => setView('list')}
-            >
-              <List size={17} aria-hidden="true" />
-              <span>List</span>
-            </button>
-            <button
-              type="button"
-              className={view === 'gallery' ? 'active' : ''}
-              aria-pressed={view === 'gallery'}
-              onClick={() => setView('gallery')}
-            >
+          <button
+            type="button"
+            className="view-toggle-btn"
+            aria-label={view === 'list' ? 'Switch to gallery view' : 'Switch to list view'}
+            onClick={() => setView(view === 'list' ? 'gallery' : 'list')}
+          >
+            {view === 'list' ? (
               <LayoutGrid size={17} aria-hidden="true" />
-              <span>Gallery</span>
-            </button>
-          </div>
+            ) : (
+              <List size={17} aria-hidden="true" />
+            )}
+            <span>{view === 'list' ? 'Gallery' : 'List'}</span>
+          </button>
         </form>
 
         <div className="filter-row">
