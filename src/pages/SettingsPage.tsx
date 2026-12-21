@@ -144,7 +144,7 @@ export function SettingsPage() {
           ) : canInstall ? (
             <>
               <button type="button" className="btn btn-primary" onClick={handleInstall}>
-                <Download size={17} aria-hidden="true" />
+                <Download size={18} aria-hidden="true" />
                 Install Stashbook
               </button>
             </>
@@ -199,11 +199,11 @@ export function SettingsPage() {
           </div>
           <div className="settings-actions">
             <button type="button" className="btn btn-secondary" onClick={handleExport} disabled={!hasData}>
-              <Download size={17} aria-hidden="true" />
+              <Download size={18} aria-hidden="true" />
               Export JSON
             </button>
             <button type="button" className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}>
-              <FileUp size={17} aria-hidden="true" />
+              <FileUp size={18} aria-hidden="true" />
               Import JSON
             </button>
             <input
@@ -265,7 +265,7 @@ export function SettingsPage() {
             onClick={() => setConfirmingClear(true)}
             disabled={!hasData}
           >
-            <Trash2 size={17} aria-hidden="true" />
+            <Trash2 size={18} aria-hidden="true" />
             Clear all data
           </button>
         </section>

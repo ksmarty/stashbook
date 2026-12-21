@@ -123,7 +123,7 @@ export function JournalPage() {
           title="No entries yet"
           actions={
             <Link to="/" className="btn btn-primary">
-              <Search size={17} aria-hidden="true" />
+              <Search size={18} aria-hidden="true" />
               Search the catalog
             </Link>
           }
@@ -139,7 +139,7 @@ export function JournalPage() {
           <h1>Journal</h1>
         </div>
         <Link to="/" className="btn btn-primary">
-          <Search size={17} aria-hidden="true" />
+          <Search size={18} aria-hidden="true" />
           Search
         </Link>
       </header>

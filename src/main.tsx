@@ -8,7 +8,18 @@ import './styles.css';
 import { App } from './App';
 import { ToastProvider } from './hooks/useToast';
 
-registerSW({ immediate: true });
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, registration) {
+    if (!registration) return;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      registration.update().catch((error: unknown) => {
+        console.warn('Stashbook update check failed.', error);
+      });
+    });
+  },
+});
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root is missing from index.html.');

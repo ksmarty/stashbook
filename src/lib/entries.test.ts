@@ -63,6 +63,13 @@ describe('filterEntries', () => {
     expect(filterEntries(entries, { ...baseQuery, q: 'gassy peach' })).toEqual([]);
   });
 
+  it('tolerates typos in journal searches', () => {
+    expect(filterEntries(entries, { ...baseQuery, q: 'gasssy' }).map((e) => e.id)).toEqual(['e1']);
+    expect(filterEntries(entries, { ...baseQuery, q: 'boxhott' }).map((e) => e.id)).toEqual(['e2']);
+    expect(filterEntries(entries, { ...baseQuery, q: 'peacch' }).map((e) => e.id)).toEqual(['e3']);
+    expect(filterEntries(entries, { ...baseQuery, q: 'gasssy peacch' })).toEqual([]);
+  });
+
   it('filters by product type', () => {
     expect(filterEntries(entries, { ...baseQuery, type: 'Vapes' }).map((e) => e.id)).toEqual(['e2']);
     expect(filterEntries(entries, { ...baseQuery, type: 'flower' }).map((e) => e.id)).toEqual(['e1']);

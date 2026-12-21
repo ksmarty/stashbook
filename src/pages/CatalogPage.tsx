@@ -139,7 +139,7 @@ export function CatalogPage() {
                 }}
                 aria-label="Clear search"
               >
-                <X size={17} aria-hidden="true" />
+                <X size={16} aria-hidden="true" />
               </button>
             )}
           </label>
@@ -180,7 +180,7 @@ export function CatalogPage() {
               In stock only
             </button>
             <label className="select-field">
-              <SlidersHorizontal size={15} aria-hidden="true" />
+              <SlidersHorizontal size={16} aria-hidden="true" />
               <span className="sr-only">Sort catalog results</span>
               <select value={sort} onChange={(event) => updateParam('sort', event.target.value, 'relevance')}>
                 {SORTS.map((option) => (

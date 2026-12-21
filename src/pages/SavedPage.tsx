@@ -62,7 +62,7 @@ export function SavedPage() {
           <h1>Try list</h1>
         </div>
         <Link to="/" className="btn btn-primary">
-          <Search size={17} aria-hidden="true" />
+          <Search size={18} aria-hidden="true" />
           Search
         </Link>
       </header>
@@ -121,6 +121,11 @@ export function SavedPage() {
             {missingCount > 0 && !deferredQuery.trim() && (
               <p className="fuzzy-note">
                 {missingCount} saved {missingCount === 1 ? 'product is' : 'products are'} not in the current OCS snapshot.
+              </p>
+            )}
+            {result?.fuzzy && (
+              <p className="fuzzy-note">
+                No exact matches for “{deferredQuery.trim()}” — showing close matches from your saved list.
               </p>
             )}
           </section>

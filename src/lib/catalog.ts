@@ -1,4 +1,5 @@
 import type { Catalog, Product } from '../types';
+import { fuzzyWordDistance, maxFuzzyDistance, type FuzzyMatch } from './fuzzy';
 
 export type CatalogSort = 'relevance' | 'newest' | 'price-asc' | 'price-desc' | 'name';
 
@@ -139,16 +140,27 @@ function tokenScore(entry: IndexedProduct, token: string): number {
   return score;
 }
 
-function scoreEntry(entry: IndexedProduct, tokens: string[], phrase: string, alternatives: Map<string, string[]>): number {
+type ScoreResult = {
+  score: number;
+  exact: boolean;
+};
+
+function scoreEntry(entry: IndexedProduct, tokens: string[], phrase: string, alternatives: Map<string, FuzzyMatch[]>): ScoreResult {
   let total = 0;
+  let exact = true;
   for (const token of tokens) {
-    let best = tokenScore(entry, token);
-    if (best === 0) {
+    const exactScore = tokenScore(entry, token);
+    let best = exactScore;
+    if (exactScore === 0) {
+      exact = false;
       for (const alt of alternatives.get(token) ?? []) {
-        best = Math.max(best, tokenScore(entry, alt) * 0.35);
+        const altScore = tokenScore(entry, alt.word);
+        if (altScore <= 0) continue;
+        const weight = alt.distance <= 1 ? 0.7 : 0.45;
+        best = Math.max(best, altScore * weight);
       }
     }
-    if (best <= 0) return 0;
+    if (best <= 0) return { score: 0, exact: false };
     total += best;
   }
   if (phrase.length >= 3) {
@@ -158,32 +170,7 @@ function scoreEntry(entry: IndexedProduct, tokens: string[], phrase: string, alt
   }
   // Prefer things someone can actually buy today, without letting stock swamp relevance.
   if (entry.product.available) total += 1.5;
-  return total;
-}
-
-function boundedLevenshtein(a: string, b: string, maxDistance: number): number {
-  if (Math.abs(a.length - b.length) > maxDistance) return maxDistance + 1;
-  const rows = a.length + 1;
-  const cols = b.length + 1;
-  let previous = new Array<number>(cols);
-  let current = new Array<number>(cols);
-  for (let j = 0; j < cols; j += 1) previous[j] = j;
-  for (let i = 1; i < rows; i += 1) {
-    current[0] = i;
-    let rowMin = i;
-    for (let j = 1; j < cols; j += 1) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      const deletion = (previous[j] ?? 0) + 1;
-      const insertion = (current[j - 1] ?? 0) + 1;
-      const substitution = (previous[j - 1] ?? 0) + cost;
-      const value = Math.min(deletion, insertion, substitution);
-      current[j] = value;
-      if (value < rowMin) rowMin = value;
-    }
-    if (rowMin > maxDistance) return maxDistance + 1;
-    [previous, current] = [current, previous];
-  }
-  return previous[b.length] ?? maxDistance + 1;
+  return { score: total, exact };
 }
 
 function ensureVocabulary(catalog: Catalog, entries: IndexedProduct[]): string[] {
@@ -191,7 +178,8 @@ function ensureVocabulary(catalog: Catalog, entries: IndexedProduct[]): string[]
   if (!vocabulary) {
     const words = new Set<string>();
     for (const entry of entries) {
-      for (const word of `${entry.title} ${entry.brand}`.split(' ')) {
+      const searchable = `${entry.title} ${entry.brand} ${entry.type} ${entry.category} ${entry.variantText} ${entry.terpeneText}`;
+      for (const word of searchable.split(' ')) {
         if (word.length >= 3) words.add(word);
       }
     }
@@ -205,19 +193,20 @@ function fuzzyAlternatives(
   tokens: string[],
   entries: IndexedProduct[],
   catalog: Catalog,
-): Map<string, string[]> {
+): Map<string, FuzzyMatch[]> {
   const vocab = ensureVocabulary(catalog, entries);
-  const alternatives = new Map<string, string[]>();
+  const alternatives = new Map<string, FuzzyMatch[]>();
   for (const token of tokens) {
-    if (token.length < 4) continue;
-    const maxDistance = token.length >= 8 ? 2 : 1;
-    const scored: Array<{ word: string; distance: number }> = [];
+    const maxDistance = maxFuzzyDistance(token.length);
+    if (maxDistance === 0) continue;
+    const scored: FuzzyMatch[] = [];
     for (const word of vocab) {
-      const distance = boundedLevenshtein(token, word, maxDistance);
-      if (distance <= maxDistance) scored.push({ word, distance });
+      if (Math.abs(word.length - token.length) > maxDistance) continue;
+      const distance = fuzzyWordDistance(token, word);
+      if (distance !== null) scored.push({ word, distance });
     }
     scored.sort((a, b) => a.distance - b.distance || a.word.length - b.word.length);
-    if (scored.length) alternatives.set(token, scored.slice(0, 4).map((s) => s.word));
+    if (scored.length) alternatives.set(token, scored.slice(0, 4));
   }
   return alternatives;
 }
@@ -266,30 +255,25 @@ export function searchCatalog(catalog: Catalog, options: CatalogSearchOptions): 
     return true;
   };
 
-  const collect = (alternatives: Map<string, string[]>): Array<{ product: Product; score: number }> => {
-    const out: Array<{ product: Product; score: number }> = [];
+  type Collected = { product: Product; score: number; exact: boolean };
+  const collect = (alternatives: Map<string, FuzzyMatch[]>): Collected[] => {
+    const out: Collected[] = [];
     for (const entry of entries) {
       if (!passesFilters(entry.product)) continue;
       if (hasQuery) {
-        const score = scoreEntry(entry, tokens, phrase, alternatives);
-        if (score <= 0) continue;
-        out.push({ product: entry.product, score });
+        const match = scoreEntry(entry, tokens, phrase, alternatives);
+        if (match.score <= 0) continue;
+        out.push({ product: entry.product, score: match.score, exact: match.exact });
       } else {
-        out.push({ product: entry.product, score: 0 });
+        out.push({ product: entry.product, score: 0, exact: true });
       }
     }
     return out;
   };
 
-  let fuzzy = false;
-  let matches = collect(new Map());
-  if (hasQuery && matches.length === 0) {
-    const alternatives = fuzzyAlternatives(tokens, entries, catalog);
-    if (alternatives.size > 0) {
-      matches = collect(alternatives);
-      fuzzy = matches.length > 0;
-    }
-  }
+  const alternatives = hasQuery ? fuzzyAlternatives(tokens, entries, catalog) : new Map<string, FuzzyMatch[]>();
+  const matches = collect(alternatives);
+  const fuzzy = hasQuery && matches.length > 0 && !matches.some((match) => match.exact);
 
   const items = sortProducts(matches, options.sort, hasQuery);
   return {

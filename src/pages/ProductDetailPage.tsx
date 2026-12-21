@@ -281,7 +281,7 @@ export function ProductDetailPage() {
 
           <a href={ocsUrl} target="_blank" rel="noreferrer" className="text-link">
             View this product on OCS.ca
-            <ExternalLink size={15} aria-hidden="true" />
+            <ExternalLink size={16} aria-hidden="true" />
           </a>
         </section>
       </div>
@@ -293,7 +293,7 @@ export function ProductDetailPage() {
               <h2>Your entries</h2>
             </div>
             <Link to={`/log/${product.id}`} className="btn btn-secondary">
-              <PenLine size={16} aria-hidden="true" />
+              <PenLine size={18} aria-hidden="true" />
               Log another
             </Link>
           </div>

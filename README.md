@@ -4,7 +4,7 @@ A local-first PWA for keeping track of what you consume from the Ontario Cannabi
 
 ## What it does
 
-- **Search the full OCS catalog** — 4,993 products with brand, format, potency, price, availability, terpenes and product details. Accessories and topicals are excluded.
+- **Search the full OCS catalog** — 4,993 products with brand, format, potency, price, availability, terpenes and product details. Accessories and topicals are excluded. Typo-tolerant fuzzy matching kicks in when a search has no exact hits, and search suggestions are gone — the search box is the first thing on the page.
 - **Log what you consumed** — half-star ratings (0.5–5), a comment up to 2,000 characters, the date, and the exact variant you had.
 - **Browse your journal** — list and gallery views with search, type and rating filters, and sorting.
 - **Keep a try list** — save catalog products for later; saved items show whether you have already logged them.
@@ -58,9 +58,8 @@ Run `npm run build && npm run preview`, open the preview URL, and install from t
 ```
 public/catalog.json        OCS snapshot precached by the service worker
 scripts/refresh-catalog.mjs  rebuilds the snapshot from ocs.ca
-src/lib/                   catalog search, storage, entry helpers
+src/lib/                   catalog + fuzzy search, storage, entry helpers, colocated tests
 src/hooks/                 catalog loading, toast, online status
 src/components/            product cards, star rating, log form, nav
 src/pages/                 catalog, product detail, log entry, journal, entry, saved, settings
-src/__tests__/             unit tests for search, storage, entry helpers
 ```

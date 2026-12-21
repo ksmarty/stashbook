@@ -131,7 +131,7 @@ export function EntryDetailPage() {
           {product && (
             <Link to={`/catalog/${product.id}`} className="text-link">
               View product in the OCS catalog
-              <ExternalLink size={15} aria-hidden="true" />
+              <ExternalLink size={16} aria-hidden="true" />
             </Link>
           )}
         </div>

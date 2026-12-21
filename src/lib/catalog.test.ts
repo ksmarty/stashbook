@@ -132,10 +132,24 @@ describe('searchCatalog', () => {
     expect(searchCatalog(data, { ...baseOptions, q: 'sour cart' }).total).toBe(0);
   });
 
-  it('falls back to fuzzy matches and flags them', () => {
+  it('fuzzy-matches typos and flags them', () => {
     const result = searchCatalog(data, { ...baseOptions, q: 'sour diesl' });
     expect(result.fuzzy).toBe(true);
     expect(result.items.map((p) => p.id)).toEqual(['p1']);
+  });
+
+  it('corrects typos in any searchable field without requiring an exact fallback', () => {
+    const brandTypo = searchCatalog(data, { ...baseOptions, q: 'spinich' });
+    expect(brandTypo.fuzzy).toBe(true);
+    expect(brandTypo.items.map((p) => p.id)).toEqual(['p1']);
+
+    const edibleTypo = searchCatalog(data, { ...baseOptions, q: 'peach gummis' });
+    expect(edibleTypo.fuzzy).toBe(true);
+    expect(edibleTypo.items.map((p) => p.id)).toEqual(['p3']);
+
+    const exact = searchCatalog(data, { ...baseOptions, q: 'sour diesel' });
+    expect(exact.fuzzy).toBe(false);
+    expect(exact.items.map((p) => p.id)).toEqual(['p1']);
   });
 
   it('applies type and stock filters', () => {

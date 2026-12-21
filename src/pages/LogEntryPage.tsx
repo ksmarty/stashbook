@@ -166,7 +166,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
 
         <section className="form-card">
           <label htmlFor="comment" className="form-label">
-            <MessageSquareText size={17} aria-hidden="true" />
+            <MessageSquareText size={15} aria-hidden="true" />
             Notes
           </label>
           <textarea
@@ -188,7 +188,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
         <section className="form-card form-card-row">
           <div className="field-group">
             <label htmlFor="consumed-on" className="form-label">
-              <CalendarDays size={17} aria-hidden="true" />
+              <CalendarDays size={15} aria-hidden="true" />
               Date
             </label>
             <input
@@ -210,7 +210,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
 
           <div className="field-group">
             <label htmlFor="variant" className="form-label">
-              <PenLine size={17} aria-hidden="true" />
+              <PenLine size={15} aria-hidden="true" />
               Size / option
             </label>
             {product && product.variants.length > 1 ? (

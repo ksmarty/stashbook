@@ -1,5 +1,6 @@
 import type { ConsumptionEntry } from '../types';
 import { normaliseText } from './catalog';
+import { fuzzyTokenInText } from './fuzzy';
 
 export type EntrySort = 'newest' | 'oldest' | 'rating-desc' | 'rating-asc' | 'title';
 export type RatingFilter = 'all' | 'unrated' | '4.5' | '4' | '3';
@@ -25,7 +26,7 @@ export function filterEntries(entries: ConsumptionEntry[], query: EntryQuery): C
       const haystack = normaliseText(
         `${entry.productTitle} ${entry.productBrand} ${entry.productType} ${entry.variantTitle} ${entry.comment}`,
       );
-      if (!tokens.every((token) => haystack.includes(token))) return false;
+      if (!tokens.every((token) => fuzzyTokenInText(token, haystack))) return false;
     }
     return true;
   });

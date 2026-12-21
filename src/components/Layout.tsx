@@ -86,7 +86,7 @@ export function Layout() {
             )}
             {canInstall && !isStandalone && (
               <button type="button" className="btn btn-secondary btn-sm install-btn" onClick={handleInstall}>
-                <Download size={15} aria-hidden="true" />
+                <Download size={16} aria-hidden="true" />
                 Install
               </button>
             )}
@@ -95,7 +95,7 @@ export function Layout() {
               className={({ isActive }) => `icon-btn header-settings${isActive ? ' active' : ''}`}
               aria-label="Data and settings"
             >
-              <Settings size={19} aria-hidden="true" />
+              <Settings size={20} aria-hidden="true" />
             </NavLink>
           </div>
         </div>

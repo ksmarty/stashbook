@@ -28,7 +28,7 @@ export function ProductCard({ product, saved, onToggleSaved }: ProductCardProps)
           aria-label={saved ? `Remove ${product.title} from try list` : `Save ${product.title} to try list`}
           onClick={onToggleSaved}
         >
-          <Bookmark size={17} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+          <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
         </button>
         <span className={`stock-pill card-stock ${product.available ? 'in' : 'out'}`}>
           {product.available ? 'In stock' : 'Out of stock'}
