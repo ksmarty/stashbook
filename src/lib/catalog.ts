@@ -353,4 +353,5 @@ export function typeLabel(type: string): string {
   return type || 'Other';
 }
 
-export const CATALOG_TYPE_ORDER = ['Flower', 'Vapes', 'Extracts', 'Edibles', 'Topicals', 'Accessories'];
+// Accessories and topicals are not things you consume, so they are kept out of the catalog.
+export const CATALOG_TYPE_ORDER = ['Flower', 'Vapes', 'Extracts', 'Edibles'];

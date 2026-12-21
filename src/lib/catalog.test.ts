@@ -208,7 +208,9 @@ describe('catalog helpers', () => {
   });
 
   it('exposes type order and fallback labels', () => {
-    expect(CATALOG_TYPE_ORDER).toContain('Flower');
+    expect(CATALOG_TYPE_ORDER).toEqual(['Flower', 'Vapes', 'Extracts', 'Edibles']);
+    expect(CATALOG_TYPE_ORDER).not.toContain('Accessories');
+    expect(CATALOG_TYPE_ORDER).not.toContain('Topicals');
     expect(typeLabel('Vapes')).toBe('Vapes');
     expect(typeLabel('')).toBe('Other');
   });

@@ -107,9 +107,6 @@ export function CatalogPage() {
 
   const typeCounts = catalog?.meta.typeCounts ?? {};
   const typeOptions = CATALOG_TYPE_ORDER.filter((t) => (typeCounts[t] ?? 0) > 0);
-  for (const t of Object.keys(typeCounts)) {
-    if (!typeOptions.includes(t) && (typeCounts[t] ?? 0) > 0) typeOptions.push(t);
-  }
   const hasFilters = Boolean(query.trim() || type || sort !== 'relevance' || inStockOnly);
   const isUpdating = query !== deferredQuery;
 

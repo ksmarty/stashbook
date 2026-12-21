@@ -4,7 +4,7 @@ A local-first PWA for keeping track of what you consume from the Ontario Cannabi
 
 ## What it does
 
-- **Search the full OCS catalog** — 5,149 products with brand, format, potency, price, availability, terpenes and product details.
+- **Search the full OCS catalog** — 4,993 products with brand, format, potency, price, availability, terpenes and product details. Accessories and topicals are excluded.
 - **Log what you consumed** — half-star ratings (0.5–5), a comment up to 2,000 characters, the date, and the exact variant you had.
 - **Browse your journal** — list and gallery views with search, type and rating filters, and sorting.
 - **Keep a try list** — save catalog products for later; saved items show whether you have already logged them.
@@ -22,7 +22,7 @@ The only network requests are for the app itself, the bundled `catalog.json`, an
 
 ## The OCS catalog
 
-`public/catalog.json` is a snapshot built from the public OCS storefront feed (`https://ocs.ca/products.json`). The current snapshot was fetched on 2026-12-21 and contains 5,149 products (1,636 marked available at fetch time) across 731 brands.
+`public/catalog.json` is a snapshot built from the public OCS storefront feed (`https://ocs.ca/products.json`). The current snapshot was fetched on 2026-12-21 and contains 4,993 products (1,544 marked available at fetch time) across 697 brands. Accessories and topicals are dropped while building the snapshot because they are not consumables.
 
 Refresh it whenever you want current listings and stock:
 
@@ -30,7 +30,7 @@ Refresh it whenever you want current listings and stock:
 npm run refresh-catalog
 ```
 
-The script walks every page of the feed, normalises the fields Stashbook uses, and overwrites `public/catalog.json`. Rebuild or restart the dev server afterwards so the new snapshot is served and precached.
+The script walks every page of the feed, normalises the fields Stashbook uses, drops accessories and topicals, and overwrites `public/catalog.json`. Rebuild or restart the dev server afterwards so the new snapshot is served and precached.
 
 ## Stack
 

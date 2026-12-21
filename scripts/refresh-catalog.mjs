@@ -16,6 +16,7 @@ const SOURCE = 'https://ocs.ca/products.json';
 const PAGE_SIZE = 250;
 const MAX_PAGES = 100;
 const MAX_IMAGES = 6;
+const EXCLUDED_TYPES = new Set(['Accessories', 'Topicals']);
 const USER_AGENT = 'StashbookCatalogBuilder/1.0 (+local-first cannabis journal)';
 const OUT_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'catalog.json');
 
@@ -237,10 +238,12 @@ async function main() {
     throw new Error(`Only ${rawProducts.length} products fetched — refusing to overwrite the catalog.`);
   }
 
-  const products = rawProducts.map(normaliseProduct).filter(Boolean);
-  if (products.length < rawProducts.length * 0.95) {
-    throw new Error(`Too many products failed normalisation (${products.length}/${rawProducts.length}).`);
+  const normalised = rawProducts.map(normaliseProduct).filter(Boolean);
+  if (normalised.length < rawProducts.length * 0.95) {
+    throw new Error(`Too many products failed normalisation (${normalised.length}/${rawProducts.length}).`);
   }
+
+  const products = normalised.filter((product) => !EXCLUDED_TYPES.has(product.type));
 
   const typeCounts = {};
   for (const product of products) {
