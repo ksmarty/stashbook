@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Stashbook option 1">
+  <rect width="64" height="64" rx="14" fill="#12372a"/>
+  <path d="M45 19H27.5C22 19 18.5 22.3 18.5 26.8C18.5 31.3 22 34.6 27.5 34.6H37.5C42.8 34.6 46 37.7 46 42.2C46 46.7 42.8 50 37.5 50H19" fill="none" stroke="#f4f1e8" stroke-width="9" stroke-linecap="square"/>
+  <circle cx="49" cy="15.5" r="3.5" fill="#d9a441"/>
+</svg>

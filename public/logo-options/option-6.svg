@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Stashbook option 6">
+  <rect width="64" height="64" rx="14" fill="#12372a"/>
+  <rect x="15" y="11" width="34" height="42" rx="4" fill="#f4f1e8"/>
+  <path d="M22 11V53" stroke="#12372a" stroke-width="3"/>
+  <path d="M33 18C37.5 22.5 40 26.5 40 31C40 36.2 37 39.2 33 39.2C29 39.2 26 36.2 26 31C26 26.5 28.5 22.5 33 18Z" fill="#12372a"/>
+  <path d="M33 25V38" stroke="#f4f1e8" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M43 39H49V57L46 54L43 57Z" fill="#d9a441"/>
+</svg>
