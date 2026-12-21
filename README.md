@@ -72,6 +72,8 @@ npm run refresh-dealers # rebuild public/dealers.json from the OCS store locator
 
 Run `npm run build && npm run preview`, open the preview URL, and install from the browser menu (or Add to Home Screen on mobile). The build generates `dist/manifest.webmanifest` and `dist/sw.js`; the service worker precaches the app shell and the catalog, serves `/journal`, `/saved`, `/settings` and product routes through the navigation fallback, and caches OCS product images with a 30-day, 500-entry cap. Barcode matching uses the precached catalog, so scanning works offline; the camera itself requires HTTPS (or localhost).
 
+The dev server also enables the service worker (`devOptions` in `vite.config.ts`), so product images are cached while testing against the dev preview as well; its generated `dev-dist/` folder is ignored by git and ESLint. On iOS, the home-screen status bar is configured as `default` (not `black-translucent`) so standalone pages never sit under the status bar or Dynamic Island; iOS caches the status-bar style at install time, so remove and re-add the home-screen icon after changing it.
+
 ## Project layout
 
 ```
