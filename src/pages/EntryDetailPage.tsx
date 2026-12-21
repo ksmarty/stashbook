@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   CalendarDays,
   ExternalLink,
   FlaskConical,
+  MapPin,
   MessageSquareText,
   Package,
   PenLine,
@@ -19,6 +20,14 @@ import { useToast } from '../hooks/toast';
 import { ZOOM_IMAGE_WIDTH, getProductById, typeLabel } from '../lib/catalog';
 import { deleteEntry } from '../lib/storage';
 import { entryImage, formatEntryDate, formatLongDate } from '../lib/entries';
+import {
+  buildDealerIndex,
+  isOnlineDealer,
+  loadDealers,
+  mapsUrlForDealer,
+  matchDealerValue,
+  type DealerIndexEntry,
+} from '../lib/dealers';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState } from '../components/EmptyState';
 import { EntryListRow } from '../components/EntryCards';
@@ -35,6 +44,30 @@ export function EntryDetailPage() {
 
   const entry = entries.find((e) => e.id === entryId) ?? null;
   const product = entry ? getProductById(catalog, entry.productId) : null;
+  const purchasedFrom = entry?.purchasedFrom ?? '';
+  const [dealerIndex, setDealerIndex] = useState<DealerIndexEntry[] | null>(null);
+
+  useEffect(() => {
+    if (!purchasedFrom) return;
+    let alive = true;
+    loadDealers()
+      .then((list) => {
+        if (alive) setDealerIndex(buildDealerIndex(list.stores));
+      })
+      .catch(() => {
+        // Without the snapshot the location stays plain text.
+        if (alive) setDealerIndex([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [purchasedFrom]);
+
+  const mapsUrl = useMemo(() => {
+    if (!dealerIndex || !purchasedFrom) return null;
+    const dealer = matchDealerValue(dealerIndex, purchasedFrom);
+    return dealer && !isOnlineDealer(dealer) ? mapsUrlForDealer(dealer) : null;
+  }, [dealerIndex, purchasedFrom]);
 
   const otherEntries = useMemo(() => {
     if (!entry) return [];
@@ -169,7 +202,22 @@ export function EntryDetailPage() {
                   <Store size={14} aria-hidden="true" />
                   Bought from
                 </dt>
-                <dd>{entry.purchasedFrom}</dd>
+                <dd>
+                  {mapsUrl ? (
+                    <a
+                      className="review-map-link"
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MapPin size={14} aria-hidden="true" />
+                      {entry.purchasedFrom}
+                      <ExternalLink size={12} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    entry.purchasedFrom
+                  )}
+                </dd>
               </div>
             )}
             {entry.dosage && (

@@ -5,8 +5,8 @@ A local-first PWA for keeping track of what you consume from the Ontario Cannabi
 ## What it does
 
 - **Search the full OCS catalog** — a 4,945-product reference snapshot with brand, format, potency, price, terpenes and product details. Accessories and topicals are excluded. Typo-tolerant fuzzy matching kicks in when a search has no exact hits. The search box and filters sit in a compact bottom dock with results above them.
-- **Scan a barcode** — point the camera at the package and go straight to the log form with the matching product and size selected. Reads EAN/UPC, GS1 DataMatrix (the square codes on most cannabis packaging), GS1-128 and GS1 DataBar Expanded (including stacked), extracting the GTIN from the GS1 application identifiers. A barcode shared by two sizes (the same product) opens the first matching size, with the other sizes selectable on the product page; a barcode shared by different products asks you to search by name. The camera preview stays clean and unobstructed; if the camera is struggling, **Choose a photo** decodes a barcode from a picture in your library instead, trying four rotations and two binarizers to handle glare, angles and low contrast. The camera is requested inside the scan tap so the browser treats it as a user gesture and remembers the permission for Stashbook; the last-used lens is stored on-device so repeat scans don't re-prompt or flip cameras.
-- **Log what you consumed** — a compact form that fits a phone screen without scrolling: swipe or drag across the stars for a half-step rating from **0 to 5** (including zero stars for a bad buy), notes that grow as you type (the 2,000-character counter only appears near the limit), the date at the bottom, the exact variant, a dosage note, and where you bought it. Clearing the rating leaves the entry unrated until you pick a value. The **Bought from** field autocompletes every OCS Authorized Cannabis Store — 1,312 shops across 324 cities — while still accepting any free text you type; recent stores are surfaced first and store suggestions link out to Google Maps. Save and Cancel stay pinned to the bottom of the screen.
+- **Scan a barcode** — point the camera at the package and go straight to the log form with the matching product and size selected. Reads EAN/UPC, GS1 DataMatrix (the square codes on most cannabis packaging), GS1-128 and GS1 DataBar Expanded (including stacked), extracting the GTIN from the GS1 application identifiers. A barcode shared by two sizes (the same product) opens the first matching size, with the other sizes selectable on the product page; a barcode shared by different products asks you to search by name. The camera preview stays clean and unobstructed; if the camera is struggling, **Choose a photo** swaps the camera view for a loading screen and decodes a barcode from a picture in your library with locally bundled `zxing-wasm`, trying all four rotations, overlapping crops and three binarizers to handle glare, angles and low contrast. The camera is requested inside the scan tap so the browser treats it as a user gesture and remembers the permission for Stashbook; the last-used lens is stored on-device so repeat scans don't re-prompt or flip cameras.
+- **Log what you consumed** — a compact form that fits a phone screen without scrolling: swipe or drag across the stars for a half-step rating from **0 to 5** (including zero stars for a bad buy), notes that grow as you type (the 2,000-character counter only appears near the limit), the date at the bottom, the exact variant, a dosage note, and where you bought it. Clearing the rating leaves the entry unrated until you pick a value. The **Bought from** field autocompletes every OCS Authorized Cannabis Store — 1,312 shops across 324 cities — while still accepting any free text you type; recent stores are surfaced first, and the saved journal entry links its store location to Google Maps. Save and Cancel stay pinned to the bottom of the screen.
 - **Browse your journal** — list and gallery views with a bottom search dock matching the catalog (search, type chips, rating including a **0 stars** filter, and sort) and an icon-only list/gallery toggle. A search with no matches offers to carry the query straight into the full catalog.
 - **Explore related products** — every product page ends with a similar-products row scored from the same brand, format, flavour and terpenes, with one-tap saving to the try list.
 - **Keep a try list** — save catalog products for later; saved items show whether you have already logged them.
@@ -47,7 +47,7 @@ npm run refresh-dealers
 
 ## Tests
 
-The Vitest suite covers catalog scoring and typo matching, entry filtering and stats (including zero-star ratings), storage validation, migration and export/import failure paths, dealer indexing/search, and the in-memory image cache (63 tests across 6 files).
+The Vitest suite covers catalog scoring and typo matching, entry filtering and stats (including zero-star ratings), storage validation, migration and export/import failure paths, dealer indexing/search and Maps matching, and camera zoom/focus helpers (71 tests across 7 files).
 
 ```bash
 npm test
@@ -55,7 +55,7 @@ npm test
 
 ## Stack
 
-React 19, TypeScript, Vite, React Router, `vite-plugin-pwa` (Workbox), Vitest, `@zxing/browser` + `@zxing/library` for camera scanning. Icons from `lucide-react`; fonts (Fraunces, DM Sans) are bundled locally.
+React 19, TypeScript, Vite, React Router, `vite-plugin-pwa` (Workbox), Vitest, `@zxing/browser` + `@zxing/library` for live camera scanning, and `zxing-wasm` (wasm bundled locally) for barcode photos. Icons from `lucide-react`; fonts (Fraunces, DM Sans) are bundled locally.
 
 ## Commands
 

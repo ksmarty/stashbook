@@ -175,7 +175,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
             </span>
             {rating !== null && (
               <button type="button" className="text-btn" onClick={() => setRating(null)}>
-                Clear rating
+                Clear
               </button>
             )}
           </div>

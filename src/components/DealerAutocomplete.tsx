@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Clock, ExternalLink, MapPin } from 'lucide-react';
+import { Clock, MapPin } from 'lucide-react';
 import {
   buildDealerIndex,
   foldDealerText,
-  isOnlineDealer,
   loadDealers,
-  mapsUrlForDealer,
   readRecentDealers,
   rememberDealer,
   searchDealers,
@@ -67,12 +65,6 @@ export function DealerAutocomplete({
     return unique;
   }, [index, value, recent]);
 
-  const currentDealer = useMemo(() => {
-    if (!index || !value.trim()) return null;
-    const key = foldDealerText(value);
-    return index.find((entry) => foldDealerText(entry.value) === key) ?? null;
-  }, [index, value]);
-
   useEffect(() => {
     if (activeIndex >= 0) optionRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' });
   }, [activeIndex]);
@@ -116,7 +108,6 @@ export function DealerAutocomplete({
   };
 
   const menuOpen = open && (index === null || matches.length > 0 || value.trim().length > 0);
-  const showCurrentMap = currentDealer !== null && !isOnlineDealer(currentDealer);
 
   return (
     <div
@@ -154,18 +145,6 @@ export function DealerAutocomplete({
             : undefined
         }
       />
-      {showCurrentMap && currentDealer && (
-        <a
-          className="dealer-current-map"
-          href={mapsUrlForDealer(currentDealer)}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <MapPin size={13} aria-hidden="true" />
-          Open in Google Maps
-          <ExternalLink size={12} aria-hidden="true" />
-        </a>
-      )}
       {menuOpen && (
         <div className="dealer-menu">
           {index === null ? (
@@ -174,7 +153,6 @@ export function DealerAutocomplete({
             <ul id={listboxId} role="listbox" className="dealer-list" aria-label="OCS store suggestions">
               {matches.map((entry, index_) => {
                 const isRecent = recentKeys.has(foldDealerText(entry.value));
-                const canMap = !isOnlineDealer(entry);
                 return (
                   <li key={entry.value} role="presentation" className="dealer-option-row">
                     <button
@@ -208,19 +186,6 @@ export function DealerAutocomplete({
                         </span>
                       </span>
                     </button>
-                    {canMap && (
-                      <a
-                        className="dealer-option-map"
-                        href={mapsUrlForDealer(entry)}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Open ${entry.name} in Google Maps`}
-                        title={`Open ${entry.name} in Google Maps`}
-                        onMouseDown={(event) => event.preventDefault()}
-                      >
-                        <ExternalLink size={15} aria-hidden="true" />
-                      </a>
-                    )}
                   </li>
                 );
               })}

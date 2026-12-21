@@ -1,7 +1,40 @@
-import type { DecodeHintType } from '@zxing/library';
+import { prepareZXingModule, readBarcodes, type ReadInputBarcodeFormat, type ReaderOptions } from 'zxing-wasm/reader';
+import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
 
-const MAX_EDGE = 2400;
+const MAX_EDGE = 3000;
 const MAX_FILE_BYTES = 30 * 1024 * 1024;
+
+const PHOTO_FORMATS: ReadInputBarcodeFormat[] = [
+  'DataBarExp',
+  'DataBar',
+  'DataBarLtd',
+  'DataBarExpStk',
+  'EAN13',
+  'EAN8',
+  'UPCA',
+  'UPCE',
+  'Code128',
+  'DataMatrix',
+  'QRCode',
+];
+
+let decoderReady: Promise<unknown> | null = null;
+
+function ensureDecoder(): Promise<unknown> {
+  if (!decoderReady) {
+    decoderReady = prepareZXingModule({
+      // Serve the WASM from the app bundle so photo scanning also works offline.
+      overrides: {
+        locateFile: (path: string) => (path.endsWith('.wasm') ? wasmUrl : path),
+      },
+      fireImmediately: true,
+    }).catch((error: unknown) => {
+      decoderReady = null;
+      throw error;
+    });
+  }
+  return decoderReady;
+}
 
 async function drawSource(file: File): Promise<HTMLCanvasElement> {
   if (!file.type.startsWith('image/')) {
@@ -20,8 +53,6 @@ async function drawSource(file: File): Promise<HTMLCanvasElement> {
       throw new Error('empty image');
     }
 
-    // Capping the long edge keeps the four rotation passes affordable on phones
-    // while leaving barcode bars well above one pixel wide.
     const scale = Math.min(1, MAX_EDGE / Math.max(image.naturalWidth, image.naturalHeight));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
@@ -41,74 +72,106 @@ async function drawSource(file: File): Promise<HTMLCanvasElement> {
   }
 }
 
-function rotateCanvas(source: HTMLCanvasElement, quarterTurns: number): HTMLCanvasElement {
-  if (quarterTurns === 0) return source;
-  const swap = quarterTurns % 2 === 1;
-  const canvas = document.createElement('canvas');
-  canvas.width = swap ? source.height : source.width;
-  canvas.height = swap ? source.width : source.height;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Canvas is not available in this browser.');
-  context.translate(canvas.width / 2, canvas.height / 2);
-  context.rotate((quarterTurns * Math.PI) / 2);
-  context.drawImage(source, -source.width / 2, -source.height / 2);
-  return canvas;
-}
-
-function grayscale(canvas: HTMLCanvasElement): Uint8ClampedArray {
+function imageDataFor(canvas: HTMLCanvasElement): ImageData {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('Canvas is not available in this browser.');
-  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-  const luminances = new Uint8ClampedArray(canvas.width * canvas.height);
-  for (let pixel = 0, offset = 0; offset < data.length; pixel += 1, offset += 4) {
-    const red = data[offset] ?? 0;
-    const green = data[offset + 1] ?? 0;
-    const blue = data[offset + 2] ?? 0;
-    luminances[pixel] = (red * 77 + green * 150 + blue * 29) >> 8;
+  return context.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+function firstValidText(results: Awaited<ReturnType<typeof readBarcodes>>): string | null {
+  for (const result of results) {
+    if (!result.isValid) continue;
+    const text = result.text.trim();
+    if (text) return text;
   }
-  return luminances;
+  return null;
+}
+
+function cropImageData(
+  source: ImageData,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): ImageData {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let row = 0; row < height; row += 1) {
+    const start = ((y + row) * source.width + x) * 4;
+    data.set(source.data.subarray(start, start + width * 4), row * width * 4);
+  }
+  return new ImageData(data, width, height);
 }
 
 export async function decodeBarcodeFromPhoto(file: File): Promise<string | null> {
-  const source = await drawSource(file);
-  const library = await import('@zxing/library');
+  const canvas = await drawSource(file);
+  const image = imageDataFor(canvas);
+  await ensureDecoder();
 
-  const hints = new Map<DecodeHintType, unknown>();
-  hints.set(library.DecodeHintType.POSSIBLE_FORMATS, [
-    library.BarcodeFormat.EAN_13,
-    library.BarcodeFormat.EAN_8,
-    library.BarcodeFormat.UPC_A,
-    library.BarcodeFormat.UPC_E,
-    library.BarcodeFormat.CODE_128,
-    library.BarcodeFormat.DATA_MATRIX,
-    library.BarcodeFormat.QR_CODE,
-    library.BarcodeFormat.RSS_14,
-    library.BarcodeFormat.RSS_EXPANDED,
-  ]);
-  hints.set(library.DecodeHintType.ASSUME_GS1, true);
-  hints.set(library.DecodeHintType.TRY_HARDER, true);
+  const fullImageOptions: ReaderOptions[] = [
+    {
+      formats: PHOTO_FORMATS,
+      tryHarder: true,
+      tryRotate: true,
+      tryInvert: true,
+      tryDownscale: false,
+      binarizer: 'LocalAverage',
+      textMode: 'HRI',
+    },
+    {
+      formats: PHOTO_FORMATS,
+      tryHarder: true,
+      tryRotate: true,
+      tryInvert: true,
+      tryDownscale: false,
+      binarizer: 'GlobalHistogram',
+      textMode: 'HRI',
+    },
+    {
+      formats: PHOTO_FORMATS,
+      tryHarder: true,
+      tryRotate: true,
+      tryInvert: true,
+      tryDownscale: false,
+      binarizer: 'FixedThreshold',
+      textMode: 'HRI',
+    },
+  ];
 
-  const reader = new library.MultiFormatReader();
-  const binarizers = [library.HybridBinarizer, library.GlobalHistogramBinarizer];
-
-  // Photos can land in any orientation, and packages mix high-contrast ink
-  // with glossy, uneven lighting. Try the four quarter turns with both
-  // binarizers before deciding the photo has no readable code.
-  for (const turns of [0, 1, 2, 3]) {
-    const canvas = rotateCanvas(source, turns);
-    const luminances = grayscale(canvas);
-    for (const Binarizer of binarizers) {
-      try {
-        const luminanceSource = new library.RGBLuminanceSource(luminances, canvas.width, canvas.height);
-        const bitmap = new library.BinaryBitmap(new Binarizer(luminanceSource));
-        const result = reader.decode(bitmap, hints);
-        const text = result.getText().trim();
-        if (text) return text;
-      } catch {
-        // ZXing signals not-found, checksum and format misses by throwing; each
-        // miss simply advances to the next orientation or binarizer.
-      }
-    }
+  for (const options of fullImageOptions) {
+    const text = firstValidText(await readBarcodes(image, options));
+    if (text) return text;
   }
+
+  // Small or off-centre barcodes can disappear in the full-frame scan, so also
+  // check overlapping horizontal and vertical bands.
+  const croppedOptions: ReaderOptions = {
+    formats: PHOTO_FORMATS,
+    tryHarder: true,
+    tryRotate: true,
+    tryInvert: true,
+    tryDownscale: false,
+    binarizer: 'LocalAverage',
+    textMode: 'HRI',
+  };
+  const thirdWidth = Math.ceil(image.width / 3);
+  const thirdHeight = Math.ceil(image.height / 3);
+  const stepX = Math.max(1, Math.floor(thirdWidth * 0.1));
+  const stepY = Math.max(1, Math.floor(thirdHeight * 0.1));
+
+  const crops: Array<[number, number, number, number]> = [];
+  for (let band = 0; band < 3; band += 1) {
+    const y = Math.min(image.height - thirdHeight, band * thirdHeight);
+    crops.push([0, Math.max(0, y), image.width, Math.min(image.height - y, thirdHeight + stepY)]);
+    const x = Math.min(image.width - thirdWidth, band * thirdWidth);
+    crops.push([Math.max(0, x), 0, Math.min(image.width - x, thirdWidth + stepX), image.height]);
+  }
+
+  for (const [x, y, width, height] of crops) {
+    if (width <= 0 || height <= 0) continue;
+    const cropped = cropImageData(image, x, y, width, height);
+    const text = firstValidText(await readBarcodes(cropped, croppedOptions));
+    if (text) return text;
+  }
+
   return null;
 }

@@ -6,6 +6,7 @@ import {
   OCS_ONLINE,
   buildDealerIndex,
   foldDealerText,
+  matchDealerValue,
   searchDealers,
 } from './dealers';
 
@@ -79,6 +80,27 @@ describe('searchDealers', () => {
   it('returns the start of the list for an empty query and respects the limit', () => {
     expect(searchDealers(index, '   ', 2)).toHaveLength(2);
     expect(searchDealers(index, 'tokyo', 2)).toHaveLength(2);
+  });
+});
+
+describe('matchDealerValue', () => {
+  const index = buildDealerIndex([
+    store('1922', 'Toronto', '120 Sherbourne Street'),
+    store('Tokyo Smoke', 'Aurora', '14800 Yonge St'),
+    store('Tokyo Smoke', 'Brampton', '11795 Bramble Rd'),
+  ]);
+
+  it('matches a saved suggestion value back to its store', () => {
+    const matched = matchDealerValue(index, 'Tokyo Smoke — Aurora');
+    expect(matched?.city).toBe('Aurora');
+    expect(matched?.address).toBe('14800 Yonge St');
+  });
+
+  it('matches a unique shop name but not an ambiguous chain or free text', () => {
+    expect(matchDealerValue(index, '1922')?.city).toBe('Toronto');
+    expect(matchDealerValue(index, 'Tokyo Smoke')).toBeNull();
+    expect(matchDealerValue(index, 'My friend’s place')).toBeNull();
+    expect(matchDealerValue(index, 'OCS.ca')?.value).toBe(OCS_ONLINE.value);
   });
 });
 

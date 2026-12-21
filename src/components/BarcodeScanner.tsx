@@ -327,49 +327,66 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
           </button>
         </header>
 
-        <div className="scanner-stage" ref={stageRef}>
-          <video ref={videoRef} className="scanner-video" muted playsInline autoPlay aria-label="Camera preview" />
-          {!starting && !error && (
-            <button
-              type="button"
-              className="scanner-focus-layer"
-              aria-label="Tap the preview to focus the camera"
-              onPointerDown={(event) => {
-                if (event.button !== 0) return;
-                handleFocusTap(event.clientX, event.clientY);
-              }}
-              onClick={(event) => {
-                // Keyboard and assistive-tech activation has no pointer
-                // coordinates (detail 0); focus the center of the frame.
-                if (event.detail === 0) handleFocusTap(null, null);
-              }}
-            >
-              {focusRing && (
-                <span
-                  key={focusRing.id}
-                  className="scanner-focus-ring"
-                  data-phase={focusRing.phase}
-                  style={{ left: focusRing.x, top: focusRing.y }}
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-          )}
-          {focusNote && (
-            <p className="scanner-focus-note" role="status">
-              {focusNote}
-            </p>
-          )}
-          {starting && !error && <p className="scanner-status">Starting camera…</p>}
-          {error && (
-            <div className="scanner-error" role="alert">
-              <CameraOff size={26} aria-hidden="true" />
-              <p>{error}</p>
-              <button type="button" className="btn btn-sm scanner-retry-btn" onClick={retry}>
-                <RotateCcw size={15} aria-hidden="true" />
-                Try again
-              </button>
+        <div className="scanner-stage" ref={stageRef} aria-busy={photoBusy}>
+          <video
+            ref={videoRef}
+            className={`scanner-video${photoBusy ? ' is-hidden' : ''}`}
+            muted
+            playsInline
+            autoPlay
+            aria-label="Camera preview"
+          />
+          {photoBusy ? (
+            <div className="scanner-photo-loading" role="status" aria-live="polite">
+              <span className="scanner-spinner" aria-hidden="true" />
+              <strong>Reading your photo…</strong>
+              <p>Searching the image for a barcode. This can take a few seconds.</p>
             </div>
+          ) : (
+            <>
+              {!starting && !error && (
+                <button
+                  type="button"
+                  className="scanner-focus-layer"
+                  aria-label="Tap the preview to focus the camera"
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    handleFocusTap(event.clientX, event.clientY);
+                  }}
+                  onClick={(event) => {
+                    // Keyboard and assistive-tech activation has no pointer
+                    // coordinates (detail 0); focus the center of the frame.
+                    if (event.detail === 0) handleFocusTap(null, null);
+                  }}
+                >
+                  {focusRing && (
+                    <span
+                      key={focusRing.id}
+                      className="scanner-focus-ring"
+                      data-phase={focusRing.phase}
+                      style={{ left: focusRing.x, top: focusRing.y }}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              )}
+              {focusNote && (
+                <p className="scanner-focus-note" role="status">
+                  {focusNote}
+                </p>
+              )}
+              {starting && !error && <p className="scanner-status">Starting camera…</p>}
+              {error && (
+                <div className="scanner-error" role="alert">
+                  <CameraOff size={26} aria-hidden="true" />
+                  <p>{error}</p>
+                  <button type="button" className="btn btn-sm scanner-retry-btn" onClick={retry}>
+                    <RotateCcw size={15} aria-hidden="true" />
+                    Try again
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
 

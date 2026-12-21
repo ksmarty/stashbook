@@ -184,6 +184,16 @@ function indexEntry(suggestion: DealerSuggestion): DealerIndexEntry {
   };
 }
 
+/** Resolves a saved "bought from" value back to an OCS store for its Maps link. */
+export function matchDealerValue(index: DealerIndexEntry[], value: string): DealerIndexEntry | null {
+  const key = foldDealerText(value);
+  if (!key) return null;
+  const exact = index.find((entry) => foldDealerText(entry.value) === key);
+  if (exact) return exact;
+  const byName = index.filter((entry) => entry.nameKey === key);
+  return byName.length === 1 ? (byName[0] ?? null) : null;
+}
+
 function scoreDealer(entry: DealerIndexEntry, tokens: string[], queryKey: string): number {
   for (const token of tokens) {
     if (!entry.searchKey.includes(token)) return -1;

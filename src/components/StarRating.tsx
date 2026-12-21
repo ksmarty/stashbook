@@ -150,9 +150,6 @@ export function StarRating({ value, onChange, size = 22, label = 'Rating', showV
       >
         {stars}
       </div>
-      <span className="star-input-readout" aria-hidden="true">
-        {value === null ? 'Not rated' : `${value.toFixed(1).replace(/\.0$/, '')} / 5`}
-      </span>
     </div>
   );
 }
