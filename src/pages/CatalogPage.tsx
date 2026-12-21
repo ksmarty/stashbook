@@ -61,7 +61,6 @@ export function CatalogPage() {
   const query = params.get('q') ?? '';
   const type = params.get('type') ?? '';
   const sort = (params.get('sort') as CatalogSort | null) ?? 'relevance';
-  const inStockOnly = params.get('stock') === '1';
   const deferredQuery = useDeferredValue(query);
   const savedSet = useMemo(() => new Set(saved), [saved]);
 
@@ -135,7 +134,7 @@ export function CatalogPage() {
       }
     }
 
-    const match = matches.find((candidate) => candidate.variant.available) ?? matches[0];
+    const match = matches[0];
     if (!match) return;
 
     setScannerOpen(false);
@@ -149,10 +148,9 @@ export function CatalogPage() {
       q: deferredQuery,
       type,
       sort,
-      inStockOnly,
       savedIds: savedSet,
     });
-  }, [catalog, deferredQuery, type, sort, inStockOnly, savedSet]);
+  }, [catalog, deferredQuery, type, sort, savedSet]);
 
   const handleToggleSaved = (productId: string) => {
     const outcome = toggleSaved(productId);
@@ -187,7 +185,7 @@ export function CatalogPage() {
 
   const typeCounts = catalog?.meta.typeCounts ?? {};
   const typeOptions = CATALOG_TYPE_ORDER.filter((t) => (typeCounts[t] ?? 0) > 0);
-  const hasFilters = Boolean(query.trim() || type || sort !== 'relevance' || inStockOnly);
+  const hasFilters = Boolean(query.trim() || type || sort !== 'relevance');
   const isUpdating = query !== deferredQuery;
 
   return (
@@ -210,7 +208,6 @@ export function CatalogPage() {
                       </>
                     )}
                     {type && <> in {typeLabel(type)}</>}
-                    {inStockOnly && <> · in stock only</>}
                   </>
                 ) : (
                   <>No matches</>
@@ -355,15 +352,6 @@ export function CatalogPage() {
             ))}
           </div>
           <div className="select-row">
-            <button
-              type="button"
-              className={`chip stock-toggle${inStockOnly ? ' active' : ''}`}
-              aria-pressed={inStockOnly}
-              onClick={() => updateParam('stock', inStockOnly ? '' : '1')}
-            >
-              <span className="stock-dot" aria-hidden="true" />
-              In stock
-            </button>
             <label className="select-field">
               <SlidersHorizontal size={16} aria-hidden="true" />
               <span className="sr-only">Sort catalog results</span>

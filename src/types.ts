@@ -1,7 +1,6 @@
 export type ProductVariant = {
   title: string;
   price: number;
-  available: boolean;
   grams: number;
   /** GTIN/UPC printed on the package, digits only. Absent in older snapshots. */
   barcode?: string;
@@ -20,7 +19,6 @@ export type Product = {
   variants: ProductVariant[];
   price: number;
   priceMax: number;
-  available: boolean;
   thcMin: number;
   thcMax: number;
   cbdMin: number;
@@ -42,7 +40,6 @@ export type CatalogMeta = {
   sourceName: string;
   fetchedAt: string;
   productCount: number;
-  availableCount: number;
   brandCount: number;
   typeCounts: Record<string, number>;
 };

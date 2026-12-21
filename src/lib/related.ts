@@ -83,6 +83,10 @@ function producerKey(product: Product): string {
   return normaliseText(product.brand) || normaliseText(product.licensedProducer);
 }
 
+function terpeneSet(product: Product): Set<string> {
+  return new Set(product.terpenes.map((terpene) => normaliseText(terpene)).filter(Boolean));
+}
+
 function overlapCount(a: Set<string>, b: Set<string>): number {
   let count = 0;
   for (const value of a) {
@@ -96,31 +100,51 @@ type ScoredProduct = {
   score: number;
 };
 
+export type RelatedProductGroups = {
+  /** Same line, same brand, or the same strain in another format. */
+  primary: Product[];
+  /** Distinct, interesting picks that share a flavour or terpene. */
+  suggestions: Product[];
+};
+
+function compareScored(a: ScoredProduct, b: ScoredProduct): number {
+  return (
+    b.score - a.score ||
+    b.product.publishedAt.localeCompare(a.product.publishedAt) ||
+    a.product.title.localeCompare(b.product.title, 'en-CA')
+  );
+}
+
 /**
- * Ranks products that belong beside the given product: same brand and format
- * first (the other flavours of a vape line), then the same strain in another
- * format, then close matches from the same category.
+ * Picks two short lists for a product page: close siblings (the same brand or
+ * strain in another format) and up to three suggestions from other brands
+ * that share a flavour or terpene, so the second row shows something new.
  */
-export function getRelatedProducts(
+export function getRelatedProductGroups(
   catalog: Catalog | null,
   product: Product | null,
-  limit = 6,
-): Product[] {
-  if (!catalog || !product || limit <= 0) return [];
+  primaryLimit = 6,
+  suggestionLimit = 3,
+): RelatedProductGroups {
+  if (!catalog || !product || (primaryLimit <= 0 && suggestionLimit <= 0)) {
+    return { primary: [], suggestions: [] };
+  }
 
   const own = profileTitle(product);
   const ownBrand = producerKey(product);
   const ownTitle = normaliseText(product.title);
-  const ownTerpenes = new Set(product.terpenes.map((terpene) => normaliseText(terpene)).filter(Boolean));
+  const ownTerpenes = terpeneSet(product);
 
   const sameBrandMatches: ScoredProduct[] = [];
   const otherBrandMatches: ScoredProduct[] = [];
+  const suggestionPool: ScoredProduct[] = [];
 
   for (const candidate of catalog.products) {
     if (candidate.id === product.id) continue;
     if (normaliseText(candidate.title) === ownTitle) continue;
 
     const other = profileTitle(candidate);
+    const otherTerpenes = terpeneSet(candidate);
     const sameBrand = ownBrand !== '' && producerKey(candidate) === ownBrand;
     const sameType = candidate.type === product.type;
     const sameSubcategory = candidate.subcategory !== '' && candidate.subcategory === product.subcategory;
@@ -129,47 +153,90 @@ export function getRelatedProducts(
 
     const sharedFlavourTokens = overlapCount(own.flavourTokens, other.flavourTokens);
     const sharedFormTokens = overlapCount(own.tokens, other.tokens) - sharedFlavourTokens;
-    const sharedTerpenes = overlapCount(ownTerpenes, new Set(candidate.terpenes.map((terpene) => normaliseText(terpene))));
+    const sharedTerpenes = overlapCount(ownTerpenes, otherTerpenes);
 
-    const isBrandSibling = sameBrand && (sameType || sameSubcategory || sharedFlavourTokens >= 2);
+    const isBrandSibling =
+      sameBrand && (sameType || sameSubcategory || sharedFlavourTokens >= 2);
     const isCategoryMatch =
       !sameBrand &&
       sameSubcategory &&
-      (sharedFlavourTokens >= 1 || (sharedTerpenes >= 2 && candidate.plantType === product.plantType));
+      (sharedFlavourTokens >= 1 ||
+        (sharedTerpenes >= 2 && candidate.plantType === product.plantType));
 
-    if (!isBrandSibling && !isCategoryMatch) continue;
+    if (isBrandSibling || isCategoryMatch) {
+      let score = 0;
+      if (sameBrand) score += 90;
+      if (sameType) score += 35;
+      if (sameSubcategory) score += 28;
+      if (sameSubsubcategory) score += 10;
+      if (product.plantType && candidate.plantType === product.plantType) score += 6;
+      if (product.cannabinoidRatio && candidate.cannabinoidRatio === product.cannabinoidRatio) score += 3;
+      if (sameSubsubcategory && product.potency && candidate.potency === product.potency) score += 2;
+      score += Math.min(3, sharedTerpenes) * 3;
 
-    let score = 0;
-    if (sameBrand) score += 90;
-    if (sameType) score += 35;
-    if (sameSubcategory) score += 28;
-    if (sameSubsubcategory) score += 10;
-    if (product.plantType && candidate.plantType === product.plantType) score += 6;
-    if (product.cannabinoidRatio && candidate.cannabinoidRatio === product.cannabinoidRatio) score += 3;
-    if (sameSubsubcategory && product.potency && candidate.potency === product.potency) score += 2;
-    score += Math.min(3, sharedTerpenes) * 3;
+      for (const token of own.tokens) {
+        if (!other.tokens.has(token)) continue;
+        if (own.flavourTokens.has(token) && other.flavourTokens.has(token)) score += 9;
+        else score += 3;
+      }
+      // Shared format words still count, but a shared flavour or strain word is
+      // the stronger signal that two products belong to the same line.
+      score += Math.min(3, Math.max(0, sharedFormTokens));
 
-    for (const token of own.tokens) {
-      if (!other.tokens.has(token)) continue;
-      if (own.flavourTokens.has(token) && other.flavourTokens.has(token)) score += 9;
-      else score += 3;
+      const scored = { product: candidate, score };
+      if (sameBrand) sameBrandMatches.push(scored);
+      else otherBrandMatches.push(scored);
     }
-    // Shared format words still count, but a shared flavour or strain word is
-    // the stronger signal that two products belong to the same line.
-    score += Math.min(3, Math.max(0, sharedFormTokens)) * 1;
 
-    const scored = { product: candidate, score };
-    if (sameBrand) sameBrandMatches.push(scored);
-    else otherBrandMatches.push(scored);
+    if (!sameBrand && (sharedFlavourTokens >= 1 || sharedTerpenes >= 1)) {
+      let score = sharedFlavourTokens * 16 + Math.min(3, sharedTerpenes) * 5;
+      if (sameSubcategory) score += 12;
+      if (sameSubsubcategory) score += 8;
+      if (sameType) score += 5;
+      if (product.plantType && candidate.plantType === product.plantType) score += 3;
+      if (sharedFormTokens > 0) score += 2;
+      if (score > 0) suggestionPool.push({ product: candidate, score });
+    }
   }
 
-  const compare = (a: ScoredProduct, b: ScoredProduct) =>
-    b.score - a.score ||
-    Number(b.product.available) - Number(a.product.available) ||
-    a.product.title.localeCompare(b.product.title, 'en-CA');
+  sameBrandMatches.sort(compareScored);
+  otherBrandMatches.sort(compareScored);
+  const primaryMatches = [...sameBrandMatches, ...otherBrandMatches].slice(0, Math.max(0, primaryLimit));
+  const primary = primaryMatches.map((match) => match.product);
+  const primaryIds = new Set(primary.map((item) => item.id));
 
-  sameBrandMatches.sort(compare);
-  otherBrandMatches.sort(compare);
+  suggestionPool.sort(compareScored);
 
-  return [...sameBrandMatches, ...otherBrandMatches].slice(0, limit).map((match) => match.product);
+  const suggestions: Product[] = [];
+  const seenTitles = new Set<string>();
+  const seenBrands = new Set<string>();
+  const pushUnique = (item: Product, enforceBrand: boolean): void => {
+    if (suggestions.length >= suggestionLimit) return;
+    if (primaryIds.has(item.id)) return;
+    const titleKey = normaliseText(item.title);
+    if (seenTitles.has(titleKey)) return;
+    const brandKey = producerKey(item);
+    if (enforceBrand && brandKey && seenBrands.has(brandKey)) return;
+    suggestions.push(item);
+    seenTitles.add(titleKey);
+    if (brandKey) seenBrands.add(brandKey);
+  };
+
+  // First pass keeps brands distinct; a second pass fills any remaining slots
+  // from the same pool when the catalog has no other brand to offer.
+  for (const match of suggestionPool) pushUnique(match.product, true);
+  if (suggestions.length < suggestionLimit) {
+    for (const match of suggestionPool) pushUnique(match.product, false);
+  }
+
+  return { primary, suggestions };
+}
+
+/** Flat list of the primary matches, kept for callers that only need one row. */
+export function getRelatedProducts(
+  catalog: Catalog | null,
+  product: Product | null,
+  limit = 6,
+): Product[] {
+  return getRelatedProductGroups(catalog, product, limit, 0).primary;
 }

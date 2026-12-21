@@ -30,9 +30,6 @@ export function ProductCard({ product, saved, onToggleSaved }: ProductCardProps)
         >
           <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
         </button>
-        <span className={`stock-pill card-stock ${product.available ? 'in' : 'out'}`}>
-          {product.available ? 'In stock' : 'Out of stock'}
-        </span>
       </div>
       <div className="card-body">
         <p className="eyebrow">{product.brand || 'Unbranded'}</p>

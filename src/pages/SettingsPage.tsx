@@ -277,10 +277,6 @@ export function SettingsPage() {
                 <dd>{numberFormat.format(catalog.meta.productCount)}</dd>
               </div>
               <div>
-                <dt>In stock at snapshot</dt>
-                <dd>{numberFormat.format(catalog.meta.availableCount)}</dd>
-              </div>
-              <div>
                 <dt>Brands</dt>
                 <dd>{numberFormat.format(catalog.meta.brandCount)}</dd>
               </div>
@@ -297,7 +293,7 @@ export function SettingsPage() {
             <a href="https://ocs.ca/collections/all" target="_blank" rel="noreferrer" className="text-link inline-link">
               OCS.ca
             </a>
-            . Prices and stock reflect that snapshot.
+            . Prices reflect that snapshot.
           </p>
         </section>
 

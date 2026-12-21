@@ -735,17 +735,6 @@ button.chip:hover {
   padding: 6px 11px;
 }
 
-.stock-toggle .stock-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #3f8f63;
-}
-
-.stock-toggle.active .stock-dot {
-  background: #9fe0b8;
-}
-
 .select-row {
   display: flex;
   align-items: center;
@@ -1081,11 +1070,6 @@ button.chip:hover {
   color: var(--green);
 }
 
-.badge-stock {
-  background: #dff0e5;
-  color: #1f6b43;
-}
-
 .badge-muted {
   background: #ece8dd;
   color: var(--muted);
@@ -1117,38 +1101,6 @@ button.chip:hover {
   background: var(--gold-soft);
   border-color: #e2c78f;
   color: #8a6418;
-}
-
-.stock-pill {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: rgba(255, 253, 248, 0.95);
-  color: var(--ink-soft);
-  font-size: 0.68rem;
-  font-weight: 700;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
-}
-
-.stock-pill::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #3f8f63;
-}
-
-.stock-pill.out {
-  color: var(--muted);
-}
-
-.stock-pill.out::before {
-  background: #b8b2a4;
 }
 
 .card-body {
@@ -1524,21 +1476,6 @@ button.chip:hover {
 .variant-price {
   font-size: 0.78rem;
   color: var(--ink-soft);
-}
-
-.variant-stock {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.variant-stock.in {
-  color: #2c7a52;
-}
-
-.variant-stock.out {
-  color: var(--muted);
 }
 
 .detail-actions {
@@ -3147,14 +3084,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   border-radius: 8px;
 }
 
-.stock-pill {
-  bottom: 8px;
-  left: 8px;
-  padding: 3px 7px;
-  border-radius: 6px;
-  font-size: 0.64rem;
-}
-
 .card-body {
   gap: 4px;
   padding: 11px 12px 12px;
@@ -3283,11 +3212,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 
 .catalog-dock .select-field select {
   font-size: 0.77rem;
-}
-
-.catalog-dock .stock-toggle {
-  height: 32px;
-  padding: 0 10px;
 }
 
 /* Product detail */
@@ -3709,13 +3633,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     height: 30px;
   }
 
-  .stock-pill {
-    bottom: 8px;
-    left: 8px;
-    font-size: 0.62rem;
-    padding: 3px 7px;
-  }
-
   .entry-list {
     gap: 8px;
   }
@@ -3996,51 +3913,38 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   object-fit: cover;
 }
 
-.scanner-frame {
+.scanner-photo-row {
+  display: flex;
+}
+
+.scanner-photo-btn {
+  width: 100%;
+  min-height: 44px;
+  border-color: rgba(244, 241, 232, 0.26);
+  background: rgba(244, 241, 232, 0.09);
+  color: #fffdf8;
+}
+
+.scanner-photo-btn:hover:not(:disabled),
+.scanner-photo-btn:focus-visible {
+  background: rgba(244, 241, 232, 0.16);
+  color: #fffdf8;
+}
+
+.scanner-photo-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.scanner-file-input {
   position: absolute;
-  inset: 30% 8%;
-  border-radius: 14px;
-  box-shadow: 0 0 0 100vmax rgba(4, 10, 8, 0.42);
-  pointer-events: none;
-}
-
-.scanner-corner {
-  position: absolute;
-  width: 26px;
-  height: 26px;
-  border: 3px solid var(--gold);
-}
-
-.scanner-corner-tl {
-  top: -2px;
-  left: -2px;
-  border-right: 0;
-  border-bottom: 0;
-  border-radius: 10px 0 0 0;
-}
-
-.scanner-corner-tr {
-  top: -2px;
-  right: -2px;
-  border-left: 0;
-  border-bottom: 0;
-  border-radius: 0 10px 0 0;
-}
-
-.scanner-corner-bl {
-  bottom: -2px;
-  left: -2px;
-  border-right: 0;
-  border-top: 0;
-  border-radius: 0 0 0 10px;
-}
-
-.scanner-corner-br {
-  right: -2px;
-  bottom: -2px;
-  border-left: 0;
-  border-top: 0;
-  border-radius: 0 0 10px 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .scanner-status,
@@ -4563,13 +4467,8 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     gap: 5px;
   }
 
-  .catalog-dock .select-field,
-  .catalog-dock .stock-toggle {
+  .catalog-dock .select-field {
     height: 30px;
-  }
-
-  .catalog-dock .stock-toggle {
-    padding: 0 9px;
   }
 
   .catalog-results .result-line,

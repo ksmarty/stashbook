@@ -7,7 +7,6 @@ export type CatalogSearchOptions = {
   q: string;
   type: string;
   sort: CatalogSort;
-  inStockOnly: boolean;
   savedIds?: ReadonlySet<string>;
   savedOnly?: boolean;
 };
@@ -91,7 +90,6 @@ function buildIndex(products: Product[]): IndexedProduct[] {
         product.cannabinoidRatio,
         product.licensedProducer,
         product.ontarioGrown ? 'ontario grown' : '',
-        product.available ? 'in stock available' : 'out of stock',
       ].join(' '),
     );
     return {
@@ -174,8 +172,6 @@ function scoreEntry(entry: IndexedProduct, tokens: string[], phrase: string, alt
     else if (entry.brand.includes(phrase)) total += 18;
     else if (entry.haystack.includes(phrase)) total += 7;
   }
-  // Prefer things someone can actually buy today, without letting stock swamp relevance.
-  if (entry.product.available) total += 1.5;
   return { score: total, exact };
 }
 
@@ -228,16 +224,10 @@ function sortProducts(items: Array<{ product: Product; score: number }>, sort: C
   else if (sort === 'name') sorted.sort((a, b) => a.product.title.localeCompare(b.product.title));
   else if (sort === 'newest') sorted.sort((a, b) => compareNewest(a.product, b.product));
   else if (hasQuery) {
-    sorted.sort(
-      (a, b) =>
-        b.score - a.score ||
-        Number(b.product.available) - Number(a.product.available) ||
-        compareNewest(a.product, b.product),
-    );
+    sorted.sort((a, b) => b.score - a.score || compareNewest(a.product, b.product));
   } else {
     sorted.sort(
       (a, b) =>
-        Number(b.product.available) - Number(a.product.available) ||
         compareNewest(a.product, b.product) ||
         a.product.title.localeCompare(b.product.title),
     );
@@ -255,7 +245,6 @@ export function searchCatalog(catalog: Catalog, options: CatalogSearchOptions): 
   const typeFilter = options.type.toLowerCase();
 
   const passesFilters = (product: Product): boolean => {
-    if (options.inStockOnly && !product.available) return false;
     if (typeFilter && product.type.toLowerCase() !== typeFilter) return false;
     if (options.savedOnly && (!savedIds || !savedIds.has(product.id))) return false;
     return true;

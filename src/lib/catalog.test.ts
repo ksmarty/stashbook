@@ -27,10 +27,9 @@ function product(overrides: Partial<Product> = {}): Product {
     subsubcategory: 'Sativa',
     description: 'A bright, gassy sativa with diesel notes.',
     images: ['https://cdn.shopify.com/s/files/1/a.jpg'],
-    variants: [{ title: '3.5g', price: 24.99, available: true, grams: 3.5 }],
+    variants: [{ title: '3.5g', price: 24.99, grams: 3.5 }],
     price: 24.99,
     priceMax: 24.99,
-    available: true,
     thcMin: 20,
     thcMax: 24,
     cbdMin: 0,
@@ -56,7 +55,6 @@ function catalog(products: Product[]): Catalog {
       sourceName: 'OCS',
       fetchedAt: '2026-01-01T00:00:00Z',
       productCount: products.length,
-      availableCount: products.filter((p) => p.available).length,
       brandCount: new Set(products.map((p) => p.brand)).size,
       typeCounts: {},
     },
@@ -64,7 +62,7 @@ function catalog(products: Product[]): Catalog {
   };
 }
 
-const baseOptions = { q: '', type: '', sort: 'relevance' as const, inStockOnly: false };
+const baseOptions = { q: '', type: '', sort: 'relevance' as const };
 
 describe('normaliseText / tokenize', () => {
   it('strips accents, punctuation, and case', () => {
@@ -85,7 +83,7 @@ describe('searchCatalog', () => {
     subcategory: 'Vapes',
     subsubcategory: '510 Thread',
     description: 'Full-spectrum live resin in a 510 cartridge.',
-    variants: [{ title: '1g', price: 42.5, available: true, grams: 1 }],
+    variants: [{ title: '1g', price: 42.5, grams: 1 }],
     price: 42.5,
     priceMax: 42.5,
     terpenes: ['Myrcene', 'Caryophyllene'],
@@ -101,10 +99,9 @@ describe('searchCatalog', () => {
     subcategory: 'Edibles',
     subsubcategory: 'Gummies',
     description: 'Juicy peach gummies with 10 mg CBD each.',
-    variants: [{ title: '10-pack', price: 18, available: false, grams: 0 }],
+    variants: [{ title: '10-pack', price: 18, grams: 0 }],
     price: 18,
     priceMax: 18,
-    available: false,
     thcMin: 0,
     thcMax: 0,
     cbdMin: 0,
@@ -117,11 +114,10 @@ describe('searchCatalog', () => {
   });
   const data = catalog([flower, vape, edible]);
 
-  it('returns in-stock items first when there is no query', () => {
+  it('returns newest products first when there is no query', () => {
     const result = searchCatalog(data, baseOptions);
     expect(result.total).toBe(3);
-    expect(result.items[0]?.available).toBe(true);
-    expect(result.items[2]?.id).toBe('p3');
+    expect(result.items.map((p) => p.id)).toEqual(['p2', 'p1', 'p3']);
   });
 
   it('matches title, brand, terpene, variant, and description tokens', () => {
@@ -156,10 +152,10 @@ describe('searchCatalog', () => {
     expect(exact.items.map((p) => p.id)).toEqual(['p1']);
   });
 
-  it('applies type and stock filters', () => {
+  it('applies type filters', () => {
     expect(searchCatalog(data, { ...baseOptions, type: 'Vapes' }).items.map((p) => p.id)).toEqual(['p2']);
-    expect(searchCatalog(data, { ...baseOptions, inStockOnly: true }).total).toBe(2);
-    expect(searchCatalog(data, { ...baseOptions, q: 'gummies', inStockOnly: true }).total).toBe(0);
+    expect(searchCatalog(data, { ...baseOptions, type: 'Edibles' }).items.map((p) => p.id)).toEqual(['p3']);
+    expect(searchCatalog(data, { ...baseOptions, type: 'Flower' }).items.map((p) => p.id)).toEqual(['p1']);
   });
 
   it('restricts to saved ids when savedOnly is set', () => {
@@ -238,15 +234,15 @@ describe('barcode matching', () => {
   const multi = product({
     id: 'multi',
     variants: [
-      { title: '3.5g', price: 24.99, available: false, grams: 3.5, barcode: '00694144021627' },
-      { title: '14g', price: 72.95, available: true, grams: 14, barcode: '00694144021634' },
+      { title: '3.5g', price: 24.99, grams: 3.5, barcode: '00694144021627' },
+      { title: '14g', price: 72.95, grams: 14, barcode: '00694144021634' },
     ],
   });
   const shared = product({
     id: 'shared',
     variants: [
-      { title: '5.5g', price: 30, available: false, grams: 5.5, barcode: '00628639002938' },
-      { title: '7.3g', price: 36, available: true, grams: 7.3, barcode: '00628639002938' },
+      { title: '5.5g', price: 30, grams: 5.5, barcode: '00628639002938' },
+      { title: '7.3g', price: 36, grams: 7.3, barcode: '00628639002938' },
     ],
   });
   const data = catalog([multi, shared]);

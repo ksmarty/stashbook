@@ -67,8 +67,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
     resizeComment();
   }, [comment, resizeComment]);
 
-  const defaultVariant =
-    product?.variants.find((v) => v.available) ?? product?.variants[0] ?? null;
+  const defaultVariant = product?.variants[0] ?? null;
   const effectiveVariant = variantTitle || defaultVariant?.title || '';
   const chosenVariant = product?.variants.find((v) => v.title === effectiveVariant) ?? defaultVariant;
 
@@ -225,7 +224,6 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
                 {product.variants.map((option, index) => (
                   <option key={`${option.title}-${index}`} value={option.title}>
                     {option.title} — {formatPrice(option.price)}
-                    {option.available ? '' : ' (out of stock)'}
                   </option>
                 ))}
               </select>

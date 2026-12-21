@@ -26,7 +26,6 @@ export function SavedPage() {
       q: deferredQuery,
       type: '',
       sort: 'relevance',
-      inStockOnly: false,
       savedIds: savedSet,
       savedOnly: true,
     });

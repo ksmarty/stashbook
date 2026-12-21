@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { CameraOff, RotateCcw, X } from 'lucide-react';
+import { CameraOff, ImagePlus, RotateCcw, X } from 'lucide-react';
 import type { IScannerControls } from '@zxing/browser';
 import type { DecodeHintType } from '@zxing/library';
+import { decodeBarcodeFromPhoto } from '../lib/barcodeImage';
 import {
   queryCameraPermission,
   rememberCameraId,
@@ -37,9 +38,13 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
   const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [permission, setPermission] = useState<CameraPermissionState>('unknown');
   const videoRef = useRef<HTMLVideoElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const mountedRef = useRef(true);
   const streamRef = useRef<MediaStream | null>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const lastCodeRef = useRef<{ value: string; at: number } | null>(null);
@@ -51,6 +56,13 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
     onCloseRef.current = onClose;
     onDetectedRef.current = onDetected;
   }, [onClose, onDetected]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Move focus to the dialog itself rather than the close button so opening the
   // scanner doesn't light up the X with a focus ring.
@@ -187,6 +199,36 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
     setAttempt((value) => value + 1);
   };
 
+  const choosePhoto = () => {
+    setPhotoError(null);
+    fileInputRef.current?.click();
+  };
+
+  const handlePhotoChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setPhotoError(null);
+    setPhotoBusy(true);
+    try {
+      const raw = await decodeBarcodeFromPhoto(file);
+      if (!mountedRef.current) return;
+      if (!raw) {
+        setPhotoError(
+          'No barcode found in that photo. Get closer, keep the whole barcode in frame, and try again.',
+        );
+        return;
+      }
+      onDetectedRef.current(raw);
+    } catch (caught: unknown) {
+      if (!mountedRef.current) return;
+      setPhotoError(caught instanceof Error ? caught.message : 'That photo could not be read.');
+    } finally {
+      if (mountedRef.current) setPhotoBusy(false);
+    }
+  };
+
   return createPortal(
     <div
       className="scanner-overlay"
@@ -201,7 +243,7 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
         <header className="scanner-head">
           <div>
             <h2 id="scanner-title">Scan a barcode</h2>
-            <p>Point at the barcode on the package — UPC, EAN, Code 128, DataMatrix or DataBar.</p>
+            <p>Point at the barcode on the package — or pick a photo of one instead.</p>
           </div>
           <button type="button" className="icon-btn scanner-close" onClick={onClose} aria-label="Close scanner">
             <X size={20} aria-hidden="true" />
@@ -210,12 +252,6 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
 
         <div className="scanner-stage">
           <video ref={videoRef} className="scanner-video" muted playsInline autoPlay aria-label="Camera preview" />
-          <div className="scanner-frame" aria-hidden="true">
-            <span className="scanner-corner scanner-corner-tl" />
-            <span className="scanner-corner scanner-corner-tr" />
-            <span className="scanner-corner scanner-corner-bl" />
-            <span className="scanner-corner scanner-corner-br" />
-          </div>
           {starting && !error && <p className="scanner-status">Starting camera…</p>}
           {error && (
             <div className="scanner-error" role="alert">
@@ -228,6 +264,33 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
             </div>
           )}
         </div>
+
+        <div className="scanner-photo-row">
+          <input
+            ref={fileInputRef}
+            className="scanner-file-input"
+            type="file"
+            accept="image/*"
+            onChange={(event) => void handlePhotoChange(event)}
+            tabIndex={-1}
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            className="btn btn-secondary scanner-photo-btn"
+            onClick={choosePhoto}
+            disabled={photoBusy}
+          >
+            <ImagePlus size={16} aria-hidden="true" />
+            {photoBusy ? 'Reading photo…' : 'Choose a photo'}
+          </button>
+        </div>
+
+        {photoError && (
+          <p className="scanner-feedback" role="alert">
+            {photoError}
+          </p>
+        )}
 
         {message && (
           <p className="scanner-feedback" role="status">

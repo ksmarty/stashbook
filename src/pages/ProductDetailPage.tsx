@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Bookmark,
-  Check,
   ChevronLeft,
   ExternalLink,
   Leaf,
@@ -30,7 +29,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ProductImage } from '../components/ProductImage';
 import { ProductCard } from '../components/ProductCard';
 import { ZoomableImage } from '../components/ImageZoom';
-import { getRelatedProducts } from '../lib/related';
+import { getRelatedProductGroups } from '../lib/related';
 
 export function ProductDetailPage() {
   const { productId } = useParams();
@@ -54,7 +53,7 @@ export function ProductDetailPage() {
   );
 
   const related = useMemo(
-    () => getRelatedProducts(catalog, product ?? null, 6),
+    () => getRelatedProductGroups(catalog, product ?? null, 6, 3),
     [catalog, product],
   );
 
@@ -110,9 +109,7 @@ export function ProductDetailPage() {
   }
 
   const variant =
-    product.variants.find((v) => v.title === selectedVariantTitle) ??
-    product.variants.find((v) => v.available) ??
-    product.variants[0];
+    product.variants.find((v) => v.title === selectedVariantTitle) ?? product.variants[0];
   const potency = potencySummary(product);
   const images = product.images.length ? product.images : [''];
   const mainImage = images[Math.min(imageIndex, images.length - 1)] ?? '';
@@ -200,15 +197,6 @@ export function ProductDetailPage() {
           <div className="detail-badges">
             <span className="badge badge-type">{typeLabel(product.type)}</span>
             {product.subcategory && <span className="badge badge-soft">{product.subcategory}</span>}
-            <span className={`badge ${product.available ? 'badge-stock' : 'badge-muted'}`}>
-              {product.available ? (
-                <>
-                  <Check size={13} aria-hidden="true" /> In stock
-                </>
-              ) : (
-                'Out of stock'
-              )}
-            </span>
           </div>
 
           <p className="eyebrow detail-brand">{product.brand || 'Unbranded'}</p>
@@ -232,9 +220,6 @@ export function ProductDetailPage() {
                   >
                     <span className="variant-title">{option.title}</span>
                     <span className="variant-price">{formatPrice(option.price)}</span>
-                    <span className={`variant-stock ${option.available ? 'in' : 'out'}`}>
-                      {option.available ? 'In stock' : 'Out of stock'}
-                    </span>
                   </button>
                 ))}
               </div>
@@ -316,7 +301,7 @@ export function ProductDetailPage() {
         </section>
       )}
 
-      {related.length > 0 && (
+      {related.primary.length > 0 && (
         <section className="product-history related-products" aria-label="Similar products">
           <div className="section-heading-row">
             <div>
@@ -324,7 +309,28 @@ export function ProductDetailPage() {
             </div>
           </div>
           <div className="product-grid related-grid">
-            {related.map((item) => (
+            {related.primary.map((item) => (
+              <ProductCard
+                key={item.id}
+                product={item}
+                saved={savedIds.has(item.id)}
+                onToggleSaved={() => handleToggleSaved(item.id)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {related.suggestions.length > 0 && (
+        <section className="product-history related-products" aria-label="Suggestions from other brands">
+          <div className="section-heading-row">
+            <div>
+              <h2>Worth a try</h2>
+              <p className="section-sub">Different brands that share a flavour or terpene with this one.</p>
+            </div>
+          </div>
+          <div className="product-grid related-grid related-suggestions">
+            {related.suggestions.map((item) => (
               <ProductCard
                 key={item.id}
                 product={item}

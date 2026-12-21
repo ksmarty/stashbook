@@ -128,7 +128,6 @@ function normaliseProduct(raw) {
     .map((v) => ({
       title: cleanText(v.title) || 'Default',
       price: round2(toNumber(v.price)),
-      available: Boolean(v.available),
       grams: Number.isFinite(Number(v.grams)) ? Number(v.grams) : 0,
       barcode: normaliseBarcode(v.sku),
     }))
@@ -164,7 +163,6 @@ function normaliseProduct(raw) {
     variants,
     price: round2(Math.min(...prices)),
     priceMax: round2(Math.max(...prices)),
-    available: variants.some((v) => v.available),
     thcMin,
     thcMax,
     cbdMin,
@@ -268,7 +266,6 @@ async function main() {
       sourceName: 'Ontario Cannabis Store',
       fetchedAt: new Date().toISOString(),
       productCount: products.length,
-      availableCount: products.filter((p) => p.available).length,
       brandCount: new Set(products.map((p) => p.brand).filter(Boolean)).size,
       typeCounts,
     },
@@ -278,7 +275,7 @@ async function main() {
   await mkdir(dirname(OUT_FILE), { recursive: true });
   await writeFile(OUT_FILE, JSON.stringify(catalog), 'utf8');
   console.log(
-    `Wrote ${products.length} products (${catalog.meta.availableCount} available, ${catalog.meta.brandCount} brands) to ${OUT_FILE}`,
+    `Wrote ${products.length} products (${catalog.meta.brandCount} brands) to ${OUT_FILE}`,
   );
 }
 
