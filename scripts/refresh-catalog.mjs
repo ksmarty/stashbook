@@ -17,6 +17,9 @@ const PAGE_SIZE = 250;
 const MAX_PAGES = 100;
 const MAX_IMAGES = 6;
 const EXCLUDED_TYPES = new Set(['Accessories', 'Topicals']);
+// OCS leaves a few Shopify QA fixtures live at a couple of cents each. A real
+// low-priced product is possible, so only "Test …" titles under $1 are dropped.
+const TEST_FIXTURE_MAX_PRICE = 1;
 const USER_AGENT = 'StashbookCatalogBuilder/1.0 (+local-first cannabis journal)';
 const OUT_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'catalog.json');
 
@@ -179,6 +182,10 @@ function normaliseProduct(raw) {
   };
 }
 
+function isTestFixture(product) {
+  return product.price < TEST_FIXTURE_MAX_PRICE && /^test\b/i.test(product.title);
+}
+
 function sleep(ms) {
   return new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
 }
@@ -252,7 +259,9 @@ async function main() {
     throw new Error(`Too many products failed normalisation (${normalised.length}/${rawProducts.length}).`);
   }
 
-  const products = normalised.filter((product) => !EXCLUDED_TYPES.has(product.type));
+  const products = normalised.filter(
+    (product) => !EXCLUDED_TYPES.has(product.type) && !isTestFixture(product),
+  );
 
   const typeCounts = {};
   for (const product of products) {

@@ -4,7 +4,7 @@ A local-first PWA for keeping track of what you consume from the Ontario Cannabi
 
 ## What it does
 
-- **Search the full OCS catalog** — a 4,993-product reference snapshot with brand, format, potency, price, terpenes and product details. Accessories and topicals are excluded. Typo-tolerant fuzzy matching kicks in when a search has no exact hits. The search box and filters sit in a compact bottom dock with results above them.
+- **Search the full OCS catalog** — a 4,945-product reference snapshot with brand, format, potency, price, terpenes and product details. Accessories and topicals are excluded. Typo-tolerant fuzzy matching kicks in when a search has no exact hits. The search box and filters sit in a compact bottom dock with results above them.
 - **Scan a barcode** — point the camera at the package and go straight to the log form with the matching product and size selected. Reads EAN/UPC, GS1 DataMatrix (the square codes on most cannabis packaging), GS1-128 and GS1 DataBar Expanded (including stacked), extracting the GTIN from the GS1 application identifiers. A barcode shared by two sizes (the same product) opens the first matching size, with the other sizes selectable on the product page; a barcode shared by different products asks you to search by name. The camera preview stays clean and unobstructed; if the camera is struggling, **Choose a photo** decodes a barcode from a picture in your library instead, trying four rotations and two binarizers to handle glare, angles and low contrast. The camera is requested inside the scan tap so the browser treats it as a user gesture and remembers the permission for Stashbook; the last-used lens is stored on-device so repeat scans don't re-prompt or flip cameras.
 - **Log what you consumed** — a compact form that fits a phone screen without scrolling: swipe or drag across the stars for a half-step rating from **0 to 5** (including zero stars for a bad buy), notes that grow as you type (the 2,000-character counter only appears near the limit), the date at the bottom, the exact variant, a dosage note, and where you bought it. Clearing the rating leaves the entry unrated until you pick a value. The **Bought from** field autocompletes every OCS Authorized Cannabis Store — 1,312 shops across 324 cities — while still accepting any free text you type; recent stores are surfaced first and store suggestions link out to Google Maps. Save and Cancel stay pinned to the bottom of the screen.
 - **Browse your journal** — list and gallery views with a bottom search dock matching the catalog (search, type chips, rating including a **0 stars** filter, and sort) and an icon-only list/gallery toggle. A search with no matches offers to carry the query straight into the full catalog.
@@ -27,15 +27,15 @@ The only network requests are for the app itself, the bundled `catalog.json` and
 
 ## The OCS catalog
 
-`public/catalog.json` is a snapshot built from the public OCS storefront feed (`https://ocs.ca/products.json`). The current snapshot was fetched on 2026-12-21 and contains 4,993 products across 697 brands. The snapshot is a full catalog reference, not a live stock checker — products are kept whether or not they were available at fetch time. Accessories and topicals are dropped while building the snapshot because they are not consumables.
+`public/catalog.json` is a snapshot built from the public OCS storefront feed (`https://ocs.ca/products.json`). The current snapshot was fetched on 2026-12-21 and contains 4,945 products across 685 brands. The snapshot is a full catalog reference, not a live stock checker — products are kept whether or not they were available at fetch time. Accessories and topicals are dropped while building the snapshot because they are not consumables, and OCS's live Shopify QA fixtures (`Test …` items priced under $1) are dropped too; real products such as Test Kitchen Live Resin stay in.
 
-Refresh it whenever you want current listings and prices:
+The catalog refreshes automatically every Monday at 09:17 UTC through `.github/workflows/refresh-catalog.yml`, which commits a new `public/catalog.json` only when its contents changed. Trigger it by hand from the Actions tab with **Refresh OCS catalog → Run workflow**. To refresh it locally and commit it yourself:
 
 ```bash
 npm run refresh-catalog
 ```
 
-The script walks every page of the feed, normalises the fields Stashbook uses, drops accessories and topicals, and overwrites `public/catalog.json`. Each variant carries the barcode from its OCS SKU (normalised to a zero-padded GTIN-14), which is what the scanner matches against. Rebuild or restart the dev server afterwards so the new snapshot is served and precached.
+The script walks every page of the feed, normalises the fields Stashbook uses, drops accessories, topicals and test fixtures, and overwrites `public/catalog.json`. Each variant carries the barcode from its OCS SKU (normalised to a zero-padded GTIN-14), which is what the scanner matches against. Rebuild or restart the dev server afterwards so the new snapshot is served and precached.
 
 ## Dealer autocomplete
 
@@ -83,6 +83,7 @@ The dev server also enables the service worker (`devOptions` in `vite.config.ts`
 public/catalog.json        OCS snapshot precached by the service worker
 public/dealers.json        OCS Authorized Cannabis Stores snapshot
 scripts/refresh-catalog.mjs  rebuilds the catalog snapshot from ocs.ca
+.github/workflows/refresh-catalog.yml  refreshes the catalog weekly
 scripts/refresh-dealers.mjs  rebuilds the dealer snapshot from the OCS store locator
 src/lib/                   catalog + fuzzy search, storage, entry helpers, related products, dealers, colocated tests
 src/hooks/                 catalog loading, install prompt, toast, online status

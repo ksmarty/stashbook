@@ -6,6 +6,76 @@ const BASE_VIDEO: MediaTrackConstraints = {
 };
 
 export type CameraPermissionState = 'granted' | 'denied' | 'prompt' | 'unknown';
+export type CameraFocusResult = 'focused' | 'automatic' | 'failed';
+
+type FocusPoint = { x: number; y: number };
+
+// Image Capture extensions (focusMode / pointsOfInterest) are not in the
+// bundled TypeScript DOM lib yet, and Safari doesn't implement them at all.
+type FocusCapabilities = MediaTrackCapabilities & {
+  focusMode?: string[];
+  pointsOfInterest?: boolean;
+};
+
+type FocusConstraints = {
+  focusMode?: string;
+  pointsOfInterest?: FocusPoint[];
+};
+
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0.5;
+  return Math.min(1, Math.max(0, value));
+}
+
+/**
+ * Ask the active video track to focus at a normalized point (0,0 top-left to
+ * 1,1 bottom-right). Returns 'automatic' when the camera exposes no focus
+ * controls, so callers can say the lens is handling focus by itself.
+ */
+export async function focusCameraAt(
+  stream: MediaStream | null,
+  x: number,
+  y: number,
+): Promise<CameraFocusResult> {
+  const track = stream?.getVideoTracks?.()[0];
+  if (!track || track.readyState !== 'live' || typeof track.applyConstraints !== 'function') {
+    return 'automatic';
+  }
+
+  let capabilities: FocusCapabilities;
+  try {
+    capabilities = (track.getCapabilities?.() ?? {}) as FocusCapabilities;
+  } catch {
+    return 'automatic';
+  }
+
+  const modes = Array.isArray(capabilities.focusMode) ? capabilities.focusMode : [];
+  const supportsPoint = capabilities.pointsOfInterest === true;
+  const canSingleShot = modes.includes('single-shot');
+  const canContinuous = modes.includes('continuous');
+  if (!supportsPoint && !canSingleShot && !canContinuous) return 'automatic';
+
+  const constraint: FocusConstraints = {};
+  if (supportsPoint) constraint.pointsOfInterest = [{ x: clamp01(x), y: clamp01(y) }];
+  // A tap should lock focus once where possible; continuous is the fallback.
+  if (canSingleShot) constraint.focusMode = 'single-shot';
+  else if (canContinuous) constraint.focusMode = 'continuous';
+
+  try {
+    await track.applyConstraints({
+      advanced: [constraint as unknown as MediaTrackConstraintSet],
+    } as MediaTrackConstraints);
+    return 'focused';
+  } catch {
+    try {
+      // Some engines only accept these constraints at the top level.
+      await track.applyConstraints(constraint as unknown as MediaTrackConstraints);
+      return 'focused';
+    } catch {
+      return 'failed';
+    }
+  }
+}
 
 function constraintsFor(deviceId?: string): MediaStreamConstraints {
   const video: MediaTrackConstraints = { ...BASE_VIDEO };

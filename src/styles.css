@@ -3913,6 +3913,109 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   object-fit: cover;
 }
 
+.scanner-focus-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: crosshair;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scanner-focus-layer:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -4px;
+}
+
+.scanner-focus-ring {
+  position: absolute;
+  width: 78px;
+  height: 78px;
+  margin: -39px 0 0 -39px;
+  border: 2px solid rgba(255, 253, 248, 0.92);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.scanner-focus-ring::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px rgba(6, 17, 12, 0.35);
+}
+
+.scanner-focus-ring[data-phase='focusing'] {
+  animation: scanner-focus-pulse 0.8s ease-in-out infinite alternate;
+}
+
+.scanner-focus-ring[data-phase='focused'] {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.25);
+  animation: scanner-focus-lock 0.28s ease-out;
+}
+
+.scanner-focus-ring[data-phase='automatic'] {
+  border-style: dashed;
+  border-color: rgba(244, 241, 232, 0.6);
+}
+
+.scanner-focus-ring[data-phase='failed'] {
+  border-style: dashed;
+  border-color: #e58374;
+}
+
+.scanner-focus-note {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 1;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(6, 17, 12, 0.82);
+  color: #fffdf8;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+@keyframes scanner-focus-pulse {
+  from {
+    opacity: 0.55;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes scanner-focus-lock {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 .scanner-photo-row {
   display: flex;
 }
@@ -3951,6 +4054,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 .scanner-error {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -5,9 +5,11 @@ import type { IScannerControls } from '@zxing/browser';
 import type { DecodeHintType } from '@zxing/library';
 import { decodeBarcodeFromPhoto } from '../lib/barcodeImage';
 import {
+  focusCameraAt,
   queryCameraPermission,
   rememberCameraId,
   requestCameraStream,
+  type CameraFocusResult,
   type CameraPermissionState,
 } from '../lib/camera';
 
@@ -27,6 +29,13 @@ function cameraErrorMessage(error: unknown): string {
   return 'Could not start the camera.';
 }
 
+type FocusRing = {
+  x: number;
+  y: number;
+  phase: 'focusing' | CameraFocusResult;
+  id: number;
+};
+
 type BarcodeScannerProps = {
   onClose: () => void;
   onDetected: (raw: string) => void;
@@ -41,8 +50,14 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [permission, setPermission] = useState<CameraPermissionState>('unknown');
+  const [focusRing, setFocusRing] = useState<FocusRing | null>(null);
+  const [focusNote, setFocusNote] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const focusRingTimer = useRef<number | null>(null);
+  const focusNoteTimer = useRef<number | null>(null);
+  const focusRingId = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(true);
   const streamRef = useRef<MediaStream | null>(null);
@@ -61,6 +76,8 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      if (focusRingTimer.current) window.clearTimeout(focusRingTimer.current);
+      if (focusNoteTimer.current) window.clearTimeout(focusNoteTimer.current);
     };
   }, []);
 
@@ -189,9 +206,69 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
     };
   }, [attempt, initialStream]);
 
+  const clearFocusTimers = () => {
+    if (focusRingTimer.current) window.clearTimeout(focusRingTimer.current);
+    if (focusNoteTimer.current) window.clearTimeout(focusNoteTimer.current);
+  };
+
+  const handleFocusTap = (clientX: number | null, clientY: number | null) => {
+    const stage = stageRef.current;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!stage || !video || !stream || starting || error) return;
+
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const localX = clientX === null ? rect.width / 2 : Math.min(rect.width, Math.max(0, clientX - rect.left));
+    const localY = clientY === null ? rect.height / 2 : Math.min(rect.height, Math.max(0, clientY - rect.top));
+
+    // The preview uses object-fit: cover, so map the tap through the same crop
+    // before handing normalized coordinates to the camera track.
+    let pointX = localX / rect.width;
+    let pointY = localY / rect.height;
+    const frameWidth = video.videoWidth;
+    const frameHeight = video.videoHeight;
+    if (frameWidth > 0 && frameHeight > 0) {
+      const scale = Math.max(rect.width / frameWidth, rect.height / frameHeight);
+      const shownWidth = frameWidth * scale;
+      const shownHeight = frameHeight * scale;
+      pointX = (localX - (rect.width - shownWidth) / 2) / shownWidth;
+      pointY = (localY - (rect.height - shownHeight) / 2) / shownHeight;
+    }
+
+    focusRingId.current += 1;
+    const id = focusRingId.current;
+    clearFocusTimers();
+    setFocusRing({ x: localX, y: localY, phase: 'focusing', id });
+    setFocusNote(null);
+
+    void focusCameraAt(stream, pointX, pointY).then((result) => {
+      if (!mountedRef.current || focusRingId.current !== id) return;
+      setFocusRing((current) => (current && current.id === id ? { ...current, phase: result } : current));
+      if (result !== 'focused') {
+        setFocusNote(
+          result === 'automatic'
+            ? 'This camera focuses automatically.'
+            : 'Could not adjust focus there — try again.',
+        );
+      }
+      focusRingTimer.current = window.setTimeout(() => {
+        if (mountedRef.current) setFocusRing(null);
+      }, result === 'failed' ? 1200 : 900);
+      if (result !== 'focused') {
+        focusNoteTimer.current = window.setTimeout(() => {
+          if (mountedRef.current) setFocusNote(null);
+        }, 1800);
+      }
+    });
+  };
+
   const retry = () => {
     setError(null);
     setStarting(true);
+    setFocusRing(null);
+    setFocusNote(null);
+    clearFocusTimers();
     lastCodeRef.current = null;
     const nextStream = requestCameraStream();
     void nextStream.catch(() => {});
@@ -243,15 +320,46 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
         <header className="scanner-head">
           <div>
             <h2 id="scanner-title">Scan a barcode</h2>
-            <p>Point at the barcode on the package — or pick a photo of one instead.</p>
+            <p>Point at the barcode — tap the preview to focus, or choose a photo of one.</p>
           </div>
           <button type="button" className="icon-btn scanner-close" onClick={onClose} aria-label="Close scanner">
             <X size={20} aria-hidden="true" />
           </button>
         </header>
 
-        <div className="scanner-stage">
+        <div className="scanner-stage" ref={stageRef}>
           <video ref={videoRef} className="scanner-video" muted playsInline autoPlay aria-label="Camera preview" />
+          {!starting && !error && (
+            <button
+              type="button"
+              className="scanner-focus-layer"
+              aria-label="Tap the preview to focus the camera"
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                handleFocusTap(event.clientX, event.clientY);
+              }}
+              onClick={(event) => {
+                // Keyboard and assistive-tech activation has no pointer
+                // coordinates (detail 0); focus the center of the frame.
+                if (event.detail === 0) handleFocusTap(null, null);
+              }}
+            >
+              {focusRing && (
+                <span
+                  key={focusRing.id}
+                  className="scanner-focus-ring"
+                  data-phase={focusRing.phase}
+                  style={{ left: focusRing.x, top: focusRing.y }}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          )}
+          {focusNote && (
+            <p className="scanner-focus-note" role="status">
+              {focusNote}
+            </p>
+          )}
           {starting && !error && <p className="scanner-status">Starting camera…</p>}
           {error && (
             <div className="scanner-error" role="alert">
