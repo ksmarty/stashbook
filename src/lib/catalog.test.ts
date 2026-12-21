@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   CATALOG_TYPE_ORDER,
+  findBarcodeMatches,
   formatPrice,
   formatPriceRange,
   getProductById,
+  normaliseBarcode,
   normaliseText,
   potencySummary,
   searchCatalog,
@@ -227,5 +229,50 @@ describe('catalog helpers', () => {
     expect(CATALOG_TYPE_ORDER).not.toContain('Topicals');
     expect(typeLabel('Vapes')).toBe('Vapes');
     expect(typeLabel('')).toBe('Other');
+  });
+});
+
+describe('barcode matching', () => {
+  const multi = product({
+    id: 'multi',
+    variants: [
+      { title: '3.5g', price: 24.99, available: false, grams: 3.5, barcode: '00694144021627' },
+      { title: '14g', price: 72.95, available: true, grams: 14, barcode: '00694144021634' },
+    ],
+  });
+  const shared = product({
+    id: 'shared',
+    variants: [
+      { title: '5.5g', price: 30, available: false, grams: 5.5, barcode: '00628639002938' },
+      { title: '7.3g', price: 36, available: true, grams: 7.3, barcode: '00628639002938' },
+    ],
+  });
+  const data = catalog([multi, shared]);
+
+  it('normalises GTIN-14, EAN-13, UPC-A and EAN-8 scans to one key', () => {
+    expect(normaliseBarcode('00694144021627')).toBe('00694144021627');
+    expect(normaliseBarcode('0694144021627')).toBe('00694144021627');
+    expect(normaliseBarcode('694144021627')).toBe('00694144021627');
+    expect(normaliseBarcode(' 0069-4144 021627 ')).toBe('00694144021627');
+    expect(normaliseBarcode('01234565')).toBe('00000001234565');
+    expect(normaliseBarcode('123')).toBe('');
+    expect(normaliseBarcode('123456789012345')).toBe('');
+    expect(normaliseBarcode('not-a-barcode')).toBe('');
+  });
+
+  it('finds the matching product and variant for any supported scan format', () => {
+    expect(findBarcodeMatches(data, '694144021627').map((match) => [match.product.id, match.variant.title])).toEqual([
+      ['multi', '3.5g'],
+    ]);
+    expect(findBarcodeMatches(data, '0694144021634').map((match) => match.variant.title)).toEqual(['14g']);
+    expect(findBarcodeMatches(data, '00694144021627')).toHaveLength(1);
+    expect(findBarcodeMatches(data, '99999999999999')).toEqual([]);
+    expect(findBarcodeMatches(data, '')).toEqual([]);
+    expect(findBarcodeMatches(null, '694144021627')).toEqual([]);
+  });
+
+  it('returns every variant when one barcode is shared by two sizes', () => {
+    const matches = findBarcodeMatches(data, '628639002938');
+    expect(matches.map((match) => match.variant.title)).toEqual(['5.5g', '7.3g']);
   });
 });

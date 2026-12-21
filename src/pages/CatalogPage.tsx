@@ -1,15 +1,16 @@
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Search, SearchX, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ScanBarcode, Search, SearchX, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
 import { useCatalog } from '../hooks/useCatalog';
 import { useStash } from '../hooks/useStash';
 import { useToast } from '../hooks/toast';
-import { CATALOG_TYPE_ORDER, searchCatalog, typeLabel } from '../lib/catalog';
+import { CATALOG_TYPE_ORDER, findBarcodeMatches, searchCatalog, typeLabel } from '../lib/catalog';
 import type { CatalogSort } from '../lib/catalog';
 import { toggleSaved } from '../lib/storage';
 import { ProductCard } from '../components/ProductCard';
 import { EmptyState } from '../components/EmptyState';
+import { BarcodeScanner } from '../components/BarcodeScanner';
 
 const PAGE_SIZE = 48;
 
@@ -45,10 +46,14 @@ export function CatalogPage() {
   const { catalog, loading, error, retry } = useCatalog();
   const { saved } = useStash();
   const toast = useToast();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanMessage, setScanMessage] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const scanButtonRef = useRef<HTMLButtonElement>(null);
 
   const query = params.get('q') ?? '';
   const type = params.get('type') ?? '';
@@ -83,6 +88,50 @@ export function CatalogPage() {
     window.requestAnimationFrame(() => {
       resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+  };
+
+  const openScanner = () => {
+    setScanMessage(null);
+    setScannerOpen(true);
+  };
+
+  const closeScanner = () => {
+    setScannerOpen(false);
+    setScanMessage(null);
+    window.requestAnimationFrame(() => scanButtonRef.current?.focus());
+  };
+
+  const handleBarcode = (raw: string) => {
+    if (!catalog) {
+      setScanMessage('The catalog is still loading. Try that barcode again in a moment.');
+      return;
+    }
+
+    const matches = findBarcodeMatches(catalog, raw);
+    if (matches.length === 0) {
+      setScanMessage(`No OCS product matches barcode ${raw}. Try another barcode, or close and search by name.`);
+      return;
+    }
+
+    const productIds = new Set(matches.map((match) => match.product.id));
+    if (productIds.size > 1) {
+      const first = matches[0]?.product;
+      const sameProduct = matches.every(
+        (match) =>
+          match.product.title === first?.title && match.product.brand === first?.brand,
+      );
+      if (!sameProduct) {
+        setScanMessage('That barcode matches more than one product. Close the scanner and search by name.');
+        return;
+      }
+    }
+
+    const match = matches.find((candidate) => candidate.variant.available) ?? matches[0];
+    if (!match) return;
+
+    setScannerOpen(false);
+    setScanMessage(null);
+    navigate(`/log/${match.product.id}?variant=${encodeURIComponent(match.variant.title)}`);
   };
 
   const result = useMemo(() => {
@@ -143,6 +192,16 @@ export function CatalogPage() {
               </button>
             )}
           </label>
+          <button
+            ref={scanButtonRef}
+            type="button"
+            className="btn btn-primary scan-btn"
+            onClick={openScanner}
+            aria-label="Scan a barcode"
+          >
+            <ScanBarcode size={20} aria-hidden="true" />
+            <span className="scan-btn-label">Scan</span>
+          </button>
         </form>
 
         <div className="filter-row">
@@ -289,6 +348,10 @@ export function CatalogPage() {
           )
         ) : null}
       </div>
+
+      {scannerOpen && (
+        <BarcodeScanner onClose={closeScanner} onDetected={handleBarcode} message={scanMessage} />
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { Catalog, Product } from '../types';
+import type { Catalog, Product, ProductVariant } from '../types';
 import { fuzzyWordDistance, maxFuzzyDistance, type FuzzyMatch } from './fuzzy';
 
 export type CatalogSort = 'relevance' | 'newest' | 'price-asc' | 'price-desc' | 'name';
@@ -35,6 +35,12 @@ type IndexedProduct = {
 let catalogPromise: Promise<Catalog> | null = null;
 const indexes = new WeakMap<Catalog, IndexedProduct[]>();
 const vocabularies = new WeakMap<Catalog, string[]>();
+const barcodeIndexes = new WeakMap<Catalog, Map<string, BarcodeMatch[]>>();
+
+export type BarcodeMatch = {
+  product: Product;
+  variant: ProductVariant;
+};
 
 export function loadCatalog(): Promise<Catalog> {
   if (!catalogPromise) {
@@ -287,6 +293,42 @@ export function searchCatalog(catalog: Catalog, options: CatalogSearchOptions): 
 export function getProductById(catalog: Catalog | null, id: string | undefined): Product | null {
   if (!catalog || !id) return null;
   return catalog.products.find((p) => p.id === id) ?? null;
+}
+
+/**
+ * Canonical GTIN form: digits only, left-padded to 14. OCS stores the same
+ * package as GTIN-14, UPC-A (12) or EAN-8 (8), and phone scanners report
+ * whichever format they read — padding makes all of them compare equal.
+ */
+export function normaliseBarcode(input: string): string {
+  const digits = input.replace(/\D/g, '');
+  if (digits.length < 8 || digits.length > 14) return '';
+  return digits.padStart(14, '0');
+}
+
+function ensureBarcodeIndex(catalog: Catalog): Map<string, BarcodeMatch[]> {
+  let index = barcodeIndexes.get(catalog);
+  if (!index) {
+    index = new Map();
+    for (const product of catalog.products) {
+      for (const variant of product.variants) {
+        const key = normaliseBarcode(variant.barcode ?? '');
+        if (!key) continue;
+        const matches = index.get(key);
+        if (matches) matches.push({ product, variant });
+        else index.set(key, [{ product, variant }]);
+      }
+    }
+    barcodeIndexes.set(catalog, index);
+  }
+  return index;
+}
+
+export function findBarcodeMatches(catalog: Catalog | null, scanned: string): BarcodeMatch[] {
+  if (!catalog) return [];
+  const key = normaliseBarcode(scanned);
+  if (!key) return [];
+  return ensureBarcodeIndex(catalog).get(key) ?? [];
 }
 
 export function productImage(product: Pick<Product, 'images'>, width = 400): string {

@@ -3,6 +3,8 @@ export type ProductVariant = {
   price: number;
   available: boolean;
   grams: number;
+  /** GTIN/UPC printed on the package, digits only. Absent in older snapshots. */
+  barcode?: string;
 };
 
 export type Product = {

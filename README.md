@@ -5,6 +5,7 @@ A local-first PWA for keeping track of what you consume from the Ontario Cannabi
 ## What it does
 
 - **Search the full OCS catalog** — 4,993 products with brand, format, potency, price, availability, terpenes and product details. Accessories and topicals are excluded. Typo-tolerant fuzzy matching kicks in when a search has no exact hits, and search suggestions are gone — the search box is the first thing on the page.
+- **Scan a barcode** — point the camera at the package and go straight to the log form with the matching product and size selected. Uses the browser's native `BarcodeDetector` where available and falls back to ZXing elsewhere. A barcode shared by two sizes (the same product) opens the in-stock size; a barcode shared by different products asks you to search by name.
 - **Log what you consumed** — half-star ratings (0.5–5), a comment up to 2,000 characters, the date, and the exact variant you had.
 - **Browse your journal** — list and gallery views with search, type and rating filters, and sorting.
 - **Keep a try list** — save catalog products for later; saved items show whether you have already logged them.
@@ -30,11 +31,11 @@ Refresh it whenever you want current listings and stock:
 npm run refresh-catalog
 ```
 
-The script walks every page of the feed, normalises the fields Stashbook uses, drops accessories and topicals, and overwrites `public/catalog.json`. Rebuild or restart the dev server afterwards so the new snapshot is served and precached.
+The script walks every page of the feed, normalises the fields Stashbook uses, drops accessories and topicals, and overwrites `public/catalog.json`. Each variant carries the barcode from its OCS SKU (normalised to a zero-padded GTIN-14), which is what the scanner matches against. Rebuild or restart the dev server afterwards so the new snapshot is served and precached.
 
 ## Stack
 
-React 19, TypeScript, Vite, React Router, `vite-plugin-pwa` (Workbox), Vitest, Testing Library. Icons from `lucide-react`; fonts (Fraunces, DM Sans) are bundled locally.
+React 19, TypeScript, Vite, React Router, `vite-plugin-pwa` (Workbox), Vitest, `@zxing/browser` + `@zxing/library` for camera scanning. Icons from `lucide-react`; fonts (Fraunces, DM Sans) are bundled locally.
 
 ## Commands
 
@@ -51,7 +52,7 @@ npm run refresh-catalog # rebuild public/catalog.json from OCS
 
 ## PWA and offline
 
-Run `npm run build && npm run preview`, open the preview URL, and install from the browser menu (or Add to Home Screen on mobile). The build generates `dist/manifest.webmanifest` and `dist/sw.js`; the service worker precaches the app shell and the catalog, serves `/journal`, `/saved`, `/settings` and product routes through the navigation fallback, and caches OCS product images with a 30-day, 500-entry cap.
+Run `npm run build && npm run preview`, open the preview URL, and install from the browser menu (or Add to Home Screen on mobile). The build generates `dist/manifest.webmanifest` and `dist/sw.js`; the service worker precaches the app shell and the catalog, serves `/journal`, `/saved`, `/settings` and product routes through the navigation fallback, and caches OCS product images with a 30-day, 500-entry cap. Barcode matching uses the precached catalog, so scanning works offline; the camera itself requires HTTPS (or localhost).
 
 ## Project layout
 
@@ -60,6 +61,6 @@ public/catalog.json        OCS snapshot precached by the service worker
 scripts/refresh-catalog.mjs  rebuilds the snapshot from ocs.ca
 src/lib/                   catalog + fuzzy search, storage, entry helpers, colocated tests
 src/hooks/                 catalog loading, toast, online status
-src/components/            product cards, star rating, log form, nav
+src/components/            product cards, star rating, barcode scanner, nav
 src/pages/                 catalog, product detail, log entry, journal, entry, saved, settings
 ```

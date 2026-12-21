@@ -86,6 +86,16 @@ function round2(n) {
   return Math.round(n * 100) / 100;
 }
 
+/**
+ * OCS stores each variant's GTIN/UPC in the SKU column (e.g. "00694144021627").
+ * Keep the digits as printed; matching strips leading zeros so a 12-digit UPC-A
+ * scan still hits its zero-padded GTIN-14.
+ */
+function normaliseBarcode(value) {
+  const digits = typeof value === 'string' ? value.replace(/\D/g, '') : '';
+  return digits.length >= 8 && digits.length <= 14 ? digits : '';
+}
+
 function extractMg(text, cannabinoid) {
   const patterns = [
     new RegExp(`(\\d+(?:\\.\\d+)?)\\s*mg\\s*(?:of\\s*)?${cannabinoid}\\b`, 'i'),
@@ -120,6 +130,7 @@ function normaliseProduct(raw) {
       price: round2(toNumber(v.price)),
       available: Boolean(v.available),
       grams: Number.isFinite(Number(v.grams)) ? Number(v.grams) : 0,
+      barcode: normaliseBarcode(v.sku),
     }))
     .filter((v) => v.price >= 0);
 
