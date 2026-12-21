@@ -4,9 +4,11 @@ import {
   ArrowLeft,
   CalendarDays,
   ExternalLink,
+  FlaskConical,
   MessageSquareText,
   PenLine,
   RotateCcw,
+  Store,
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
@@ -19,7 +21,7 @@ import { entryImage, formatEntryDate, formatLongDate } from '../lib/entries';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState } from '../components/EmptyState';
 import { EntryListRow } from '../components/EntryCards';
-import { ProductImage } from '../components/ProductImage';
+import { ZoomableImage } from '../components/ImageZoom';
 import { StarRating } from '../components/StarRating';
 
 export function EntryDetailPage() {
@@ -81,7 +83,7 @@ export function EntryDetailPage() {
 
       <article className="entry-detail-card">
         <div className="entry-detail-media">
-          <ProductImage src={entryImage(entry, 900)} alt={entry.productTitle} eager />
+          <ZoomableImage src={entryImage(entry, 900)} alt={entry.productTitle} eager />
         </div>
         <div className="entry-detail-copy">
           <p className="eyebrow">{entry.productBrand || 'Unbranded'}</p>
@@ -127,6 +129,29 @@ export function EntryDetailPage() {
               Delete
             </button>
           </div>
+
+          {(entry.purchasedFrom || entry.dosage) && (
+            <dl className="entry-extra-facts">
+              {entry.purchasedFrom && (
+                <div>
+                  <dt>
+                    <Store size={15} aria-hidden="true" />
+                    Bought from
+                  </dt>
+                  <dd>{entry.purchasedFrom}</dd>
+                </div>
+              )}
+              {entry.dosage && (
+                <div>
+                  <dt>
+                    <FlaskConical size={15} aria-hidden="true" />
+                    Dosage
+                  </dt>
+                  <dd>{entry.dosage}</dd>
+                </div>
+              )}
+            </dl>
+          )}
 
           {product && (
             <Link to={`/catalog/${product.id}`} className="text-link">

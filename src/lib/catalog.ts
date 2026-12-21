@@ -299,11 +299,26 @@ export function getProductById(catalog: Catalog | null, id: string | undefined):
  * Canonical GTIN form: digits only, left-padded to 14. OCS stores the same
  * package as GTIN-14, UPC-A (12) or EAN-8 (8), and phone scanners report
  * whichever format they read — padding makes all of them compare equal.
+ * GS1 package codes (DataMatrix, Code 128, DataBar) carry the GTIN under
+ * application identifier 01, often with batch/expiry fields after it, so pull
+ * that 14-digit value out before comparing.
  */
 export function normaliseBarcode(input: string): string {
-  const digits = input.replace(/\D/g, '');
-  if (digits.length < 8 || digits.length > 14) return '';
-  return digits.padStart(14, '0');
+  const text = input.trim();
+  if (!text) return '';
+
+  const parenthesised = text.match(/\(01\)\s*(\d{14})/);
+  if (parenthesised?.[1]) return parenthesised[1];
+
+  const digits = text.replace(/\D/g, '');
+  if (!digits) return '';
+
+  if (digits.length > 14) {
+    const gs1 = digits.match(/01(\d{14})/);
+    return gs1?.[1] ?? '';
+  }
+  if (digits.length >= 8) return digits.padStart(14, '0');
+  return '';
 }
 
 function ensureBarcodeIndex(catalog: Catalog): Map<string, BarcodeMatch[]> {

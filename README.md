@@ -5,10 +5,11 @@ A local-first PWA for keeping track of what you consume from the Ontario Cannabi
 ## What it does
 
 - **Search the full OCS catalog** — 4,993 products with brand, format, potency, price, availability, terpenes and product details. Accessories and topicals are excluded. Typo-tolerant fuzzy matching kicks in when a search has no exact hits, and search suggestions are gone — the search box is the first thing on the page.
-- **Scan a barcode** — point the camera at the package and go straight to the log form with the matching product and size selected. Uses the browser's native `BarcodeDetector` where available and falls back to ZXing elsewhere. A barcode shared by two sizes (the same product) opens the in-stock size; a barcode shared by different products asks you to search by name.
-- **Log what you consumed** — half-star ratings (0.5–5), a comment up to 2,000 characters, the date, and the exact variant you had.
+- **Scan a barcode** — point the camera at the package and go straight to the log form with the matching product and size selected. Reads EAN/UPC, GS1 DataMatrix (the square codes on most cannabis packaging), GS1-128 and GS1 DataBar Expanded (including stacked), extracting the GTIN from the GS1 application identifiers. A barcode shared by two sizes (the same product) opens the in-stock size; a barcode shared by different products asks you to search by name.
+- **Log what you consumed** — half-star ratings (0.5–5), a comment up to 2,000 characters, the date, the exact variant, where you bought it, and an optional dosage note.
 - **Browse your journal** — list and gallery views with search, type and rating filters, and sorting.
 - **Keep a try list** — save catalog products for later; saved items show whether you have already logged them.
+- **Look closer** — tap any product photo to open a full-screen viewer with pinch, wheel and button zoom up to 3×. Page-level zoom is locked so the app stays put; only the image zooms.
 - **Works offline** — the app shell and the catalog snapshot are precached by a service worker; product images are cached as you view them.
 - **Own your data** — export a JSON backup, import it on another device, or clear everything from Settings.
 

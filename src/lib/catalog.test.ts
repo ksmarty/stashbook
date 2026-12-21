@@ -260,12 +260,35 @@ describe('barcode matching', () => {
     expect(normaliseBarcode('not-a-barcode')).toBe('');
   });
 
+  it('pulls the GTIN out of GS1 DataMatrix, Code 128 and DataBar strings', () => {
+    const gtin = '00841432014087';
+    expect(normaliseBarcode('(01)00841432014087(13)260730(10)033953')).toBe(gtin);
+    expect(normaliseBarcode(']C101008414320140871326073010033953')).toBe(gtin);
+    expect(normaliseBarcode(']d201008414320140871326073010033953')).toBe(gtin);
+    expect(normaliseBarcode(']Q30100841432014087')).toBe(gtin);
+    expect(normaliseBarcode('\u001d01008414320140871326073010033953')).toBe(gtin);
+    expect(normaliseBarcode('01008414320140871326073010033953')).toBe(gtin);
+    expect(normaliseBarcode('(10)033953(01)00841432014087')).toBe(gtin);
+    expect(normaliseBarcode('0100841432014087')).toBe(gtin);
+  });
+
+  it('normalises the raw values ZXing reports for each supported format', () => {
+    // EAN-13, GS1 DataMatrix (leading FNC1 becomes GS), GS1-128, DataBar Expanded.
+    expect(normaliseBarcode('671148601727')).toBe('00671148601727');
+    expect(normaliseBarcode('\u001d01008414320140871326073010033953')).toBe('00841432014087');
+    expect(normaliseBarcode('\u001d0100841432014087\u001d13260730\u001d10033953')).toBe('00841432014087');
+    expect(normaliseBarcode('01008414320140871326073010033953')).toBe('00841432014087');
+    expect(normaliseBarcode('(01)00841432014087(13)260730(10)033953')).toBe('00841432014087');
+  });
+
   it('finds the matching product and variant for any supported scan format', () => {
     expect(findBarcodeMatches(data, '694144021627').map((match) => [match.product.id, match.variant.title])).toEqual([
       ['multi', '3.5g'],
     ]);
     expect(findBarcodeMatches(data, '0694144021634').map((match) => match.variant.title)).toEqual(['14g']);
     expect(findBarcodeMatches(data, '00694144021627')).toHaveLength(1);
+    expect(findBarcodeMatches(data, ']C101006941440216271326073010033953')).toHaveLength(1);
+    expect(findBarcodeMatches(data, '(01)00694144021627(13)260730')).toHaveLength(1);
     expect(findBarcodeMatches(data, '99999999999999')).toEqual([]);
     expect(findBarcodeMatches(data, '')).toEqual([]);
     expect(findBarcodeMatches(null, '694144021627')).toEqual([]);

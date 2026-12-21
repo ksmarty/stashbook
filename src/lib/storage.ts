@@ -3,6 +3,8 @@ import type { ConsumptionEntry, ExportPayload, Result, StashState } from '../typ
 export const ENTRIES_KEY = 'stashbook.entries.v1';
 export const SAVED_KEY = 'stashbook.saved.v1';
 export const MAX_COMMENT_LENGTH = 2000;
+export const MAX_PURCHASED_FROM_LENGTH = 120;
+export const MAX_DOSAGE_LENGTH = 60;
 
 export const EMPTY_STATE: StashState = { entries: [], saved: [] };
 
@@ -56,6 +58,8 @@ export function sanitizeEntry(raw: unknown): ConsumptionEntry | null {
     variantTitle: asString(r.variantTitle),
     rating: clampRating(r.rating),
     comment: asString(r.comment).slice(0, MAX_COMMENT_LENGTH),
+    purchasedFrom: asString(r.purchasedFrom).trim().slice(0, MAX_PURCHASED_FROM_LENGTH),
+    dosage: asString(r.dosage).trim().slice(0, MAX_DOSAGE_LENGTH),
     consumedOn: r.consumedOn,
     createdAt: asString(r.createdAt, now),
     updatedAt: asString(r.updatedAt, now),
@@ -170,6 +174,8 @@ export function addEntry(draft: Omit<ConsumptionEntry, 'id' | 'createdAt' | 'upd
     ...draft,
     rating: clampRating(draft.rating),
     comment: draft.comment.slice(0, MAX_COMMENT_LENGTH),
+    purchasedFrom: draft.purchasedFrom.trim().slice(0, MAX_PURCHASED_FROM_LENGTH),
+    dosage: draft.dosage.trim().slice(0, MAX_DOSAGE_LENGTH),
     id: newId(),
     createdAt: now,
     updatedAt: now,
@@ -180,7 +186,7 @@ export function addEntry(draft: Omit<ConsumptionEntry, 'id' | 'createdAt' | 'upd
 
 export function updateEntry(
   id: string,
-  patch: Partial<Pick<ConsumptionEntry, 'rating' | 'comment' | 'consumedOn' | 'variantTitle'>>,
+  patch: Partial<Pick<ConsumptionEntry, 'rating' | 'comment' | 'consumedOn' | 'variantTitle' | 'purchasedFrom' | 'dosage'>>,
 ): Result<ConsumptionEntry> {
   const existing = state.entries.find((e) => e.id === id);
   if (!existing) return { ok: false, error: 'That entry no longer exists.' };
@@ -189,6 +195,12 @@ export function updateEntry(
     ...patch,
     rating: patch.rating === undefined ? existing.rating : clampRating(patch.rating),
     comment: patch.comment === undefined ? existing.comment : patch.comment.slice(0, MAX_COMMENT_LENGTH),
+    purchasedFrom:
+      patch.purchasedFrom === undefined
+        ? existing.purchasedFrom
+        : patch.purchasedFrom.trim().slice(0, MAX_PURCHASED_FROM_LENGTH),
+    dosage:
+      patch.dosage === undefined ? existing.dosage : patch.dosage.trim().slice(0, MAX_DOSAGE_LENGTH),
     updatedAt: new Date().toISOString(),
   };
   const result = commit({

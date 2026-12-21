@@ -42,6 +42,8 @@ const draft = {
   variantTitle: '3.5g',
   rating: 4.5,
   comment: 'Gassy.',
+  purchasedFrom: ' OCS ',
+  dosage: ' 10 mg ',
   consumedOn: '2026-03-10',
 };
 
@@ -84,6 +86,8 @@ describe('validation helpers', () => {
     expect(clean?.rating).toBe(4.5);
     expect(clean?.comment).toHaveLength(storage.MAX_COMMENT_LENGTH);
     expect(clean?.productBrand).toBe('');
+    expect(clean?.purchasedFrom).toBe('');
+    expect(clean?.dosage).toBe('');
     expect(storage.sanitizeEntry({ id: 'e1', productId: 'p1', productTitle: 'X', consumedOn: 'bad' })).toBeNull();
     expect(storage.sanitizeEntry({ id: '', productId: 'p1', productTitle: 'X', consumedOn: '2026-03-10' })).toBeNull();
     expect(storage.sanitizeEntry(null)).toBeNull();
@@ -98,6 +102,8 @@ describe('entry and saved mutations', () => {
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
     expect(outcome.value.rating).toBe(4.5);
+    expect(outcome.value.purchasedFrom).toBe('OCS');
+    expect(outcome.value.dosage).toBe('10 mg');
     expect(outcome.value.id).toBeTruthy();
     expect(storage.getSnapshot().entries).toHaveLength(1);
     expect(listener).toHaveBeenCalledTimes(1);
@@ -108,11 +114,18 @@ describe('entry and saved mutations', () => {
   it('updates an entry and rejects unknown ids', () => {
     const added = storage.addEntry(draft);
     if (!added.ok) throw new Error('add failed');
-    const updated = storage.updateEntry(added.value.id, { rating: 3.2, comment: 'Less punchy today.' });
+    const updated = storage.updateEntry(added.value.id, {
+      rating: 3.2,
+      comment: 'Less punchy today.',
+      purchasedFrom: ' Local shop ',
+      dosage: ' 2 puffs ',
+    });
     expect(updated.ok).toBe(true);
     if (!updated.ok) return;
     expect(updated.value.rating).toBe(3);
     expect(updated.value.comment).toBe('Less punchy today.');
+    expect(updated.value.purchasedFrom).toBe('Local shop');
+    expect(updated.value.dosage).toBe('2 puffs');
     expect(updated.value.updatedAt >= added.value.updatedAt).toBe(true);
     expect(storage.updateEntry('missing', { rating: 5 }).ok).toBe(false);
   });

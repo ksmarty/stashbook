@@ -4,9 +4,11 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   CalendarDays,
+  FlaskConical,
   MessageSquareText,
   PenLine,
   Save,
+  Store,
   TriangleAlert,
 } from 'lucide-react';
 import { useCatalog } from '../hooks/useCatalog';
@@ -16,6 +18,8 @@ import { formatPrice, getProductById, typeLabel } from '../lib/catalog';
 import { todayIso } from '../lib/entries';
 import {
   MAX_COMMENT_LENGTH,
+  MAX_DOSAGE_LENGTH,
+  MAX_PURCHASED_FROM_LENGTH,
   addEntry,
   isIsoDate,
   updateEntry,
@@ -41,6 +45,8 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
   const [comment, setComment] = useState(entry?.comment ?? '');
   const [consumedOn, setConsumedOn] = useState(entry?.consumedOn ?? today);
   const [variantTitle, setVariantTitle] = useState(entry?.variantTitle ?? initialVariant);
+  const [purchasedFrom, setPurchasedFrom] = useState(entry?.purchasedFrom ?? '');
+  const [dosage, setDosage] = useState(entry?.dosage ?? '');
   const [dateError, setDateError] = useState('');
 
   const defaultVariant =
@@ -66,6 +72,8 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
     }
     setDateError('');
     const cleanComment = comment.trim();
+    const cleanPurchasedFrom = purchasedFrom.trim();
+    const cleanDosage = dosage.trim();
 
     if (mode === 'edit' && entry) {
       const outcome = updateEntry(entry.id, {
@@ -73,6 +81,8 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
         comment: cleanComment,
         consumedOn,
         variantTitle: effectiveVariant,
+        purchasedFrom: cleanPurchasedFrom,
+        dosage: cleanDosage,
       });
       if (!outcome.ok) {
         toast(outcome.error, 'error');
@@ -98,6 +108,8 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
       variantTitle: effectiveVariant,
       rating,
       comment: cleanComment,
+      purchasedFrom: cleanPurchasedFrom,
+      dosage: cleanDosage,
       consumedOn,
     });
     if (!outcome.ok) {
@@ -237,6 +249,42 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
                 placeholder="e.g. 3.5g, 1g, 10-pack"
               />
             )}
+          </div>
+        </section>
+
+        <section className="form-card form-card-row" aria-label="Purchase and dosage details">
+          <div className="field-group">
+            <label htmlFor="purchased-from" className="form-label">
+              <Store size={15} aria-hidden="true" />
+              Bought from (optional)
+            </label>
+            <input
+              id="purchased-from"
+              type="text"
+              className="text-input"
+              value={purchasedFrom}
+              maxLength={MAX_PURCHASED_FROM_LENGTH}
+              onChange={(event) => setPurchasedFrom(event.target.value)}
+              placeholder="e.g. OCS, local dispensary, a friend"
+              autoComplete="off"
+            />
+          </div>
+
+          <div className="field-group">
+            <label htmlFor="dosage" className="form-label">
+              <FlaskConical size={15} aria-hidden="true" />
+              Dosage (optional)
+            </label>
+            <input
+              id="dosage"
+              type="text"
+              className="text-input"
+              value={dosage}
+              maxLength={MAX_DOSAGE_LENGTH}
+              onChange={(event) => setDosage(event.target.value)}
+              placeholder="e.g. 10 mg, 0.3 g, 2 puffs"
+              autoComplete="off"
+            />
           </div>
         </section>
 

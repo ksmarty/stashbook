@@ -7,6 +7,7 @@ import '@fontsource-variable/dm-sans';
 import './styles.css';
 import { App } from './App';
 import { ToastProvider } from './hooks/useToast';
+import { installPageZoomLock } from './lib/zoomLock';
 
 registerSW({
   immediate: true,
@@ -20,6 +21,8 @@ registerSW({
     });
   },
 });
+
+installPageZoomLock();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root is missing from index.html.');

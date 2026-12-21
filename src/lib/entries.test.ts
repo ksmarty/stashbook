@@ -21,6 +21,8 @@ function entry(overrides: Partial<ConsumptionEntry> = {}): ConsumptionEntry {
     variantTitle: '3.5g',
     rating: 4.5,
     comment: 'Gassy and bright.',
+    purchasedFrom: 'OCS',
+    dosage: '0.3 g',
     consumedOn: '2026-03-10',
     createdAt: '2026-03-10T10:00:00.000Z',
     updatedAt: '2026-03-10T10:00:00.000Z',

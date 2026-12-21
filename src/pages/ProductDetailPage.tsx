@@ -25,6 +25,7 @@ import { toggleSaved } from '../lib/storage';
 import { EntryListRow } from '../components/EntryCards';
 import { EmptyState } from '../components/EmptyState';
 import { ProductImage } from '../components/ProductImage';
+import { ZoomableImage } from '../components/ImageZoom';
 
 function withWidth(src: string, width: number): string {
   if (!src) return '';
@@ -145,7 +146,7 @@ export function ProductDetailPage() {
       <div className="product-detail">
         <section className="detail-gallery" aria-label="Product images">
           <div className="detail-main-image">
-            <ProductImage src={withWidth(mainImage, 900)} alt={`${product.title} by ${product.brand}`} eager />
+            <ZoomableImage src={withWidth(mainImage, 900)} alt={`${product.title} by ${product.brand}`} eager />
             {product.images.length > 1 && (
               <div className="gallery-arrows">
                 <button

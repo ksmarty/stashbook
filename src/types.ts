@@ -64,6 +64,10 @@ export type ConsumptionEntry = {
   /** 0 means unrated; otherwise 0.5–5 in half-star steps. */
   rating: number;
   comment: string;
+  /** Where the product was bought. Empty string when not recorded. */
+  purchasedFrom: string;
+  /** Optional free-text dose, e.g. "10 mg" or "0.3 g". Empty when not recorded. */
+  dosage: string;
   /** Local calendar date, YYYY-MM-DD. */
   consumedOn: string;
   createdAt: string;
@@ -80,6 +84,8 @@ export type EntryDraft = {
   variantTitle: string;
   rating: number;
   comment: string;
+  purchasedFrom: string;
+  dosage: string;
   consumedOn: string;
 };
 

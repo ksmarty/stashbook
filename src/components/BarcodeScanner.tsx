@@ -4,20 +4,6 @@ import { CameraOff, RotateCcw, X } from 'lucide-react';
 import type { IScannerControls } from '@zxing/browser';
 import type { DecodeHintType } from '@zxing/library';
 
-type DetectedBarcode = { rawValue: string };
-
-type BarcodeDetectorInstance = {
-  detect(source: HTMLVideoElement): Promise<DetectedBarcode[]>;
-};
-
-type BarcodeDetectorConstructor = {
-  new (options?: { formats?: string[] }): BarcodeDetectorInstance;
-  getSupportedFormats?: () => Promise<string[]>;
-};
-
-const SCAN_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
-const DETECT_INTERVAL_MS = 160;
-
 function cameraErrorMessage(error: unknown): string {
   if (error instanceof DOMException) {
     if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
@@ -58,7 +44,6 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
 
   useEffect(() => {
     let cancelled = false;
-    let timer: number | null = null;
     const video = videoRef.current;
     if (!video) return;
 
@@ -115,41 +100,8 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
       }
       if (cancelled) return;
 
-      const Detector = (window as unknown as { BarcodeDetector?: BarcodeDetectorConstructor }).BarcodeDetector;
-      let detector: BarcodeDetectorInstance | null = null;
-      if (Detector) {
-        try {
-          const supported = Detector.getSupportedFormats ? await Detector.getSupportedFormats() : SCAN_FORMATS;
-          const formats = SCAN_FORMATS.filter((format) => supported.includes(format));
-          if (formats.length > 0) detector = new Detector({ formats });
-        } catch {
-          detector = null;
-        }
-      }
-
-      if (detector) {
-        setStarting(false);
-        setError(null);
-        const tick = async () => {
-          if (cancelled) return;
-          try {
-            const codes = await detector.detect(video);
-            for (const code of codes) {
-              if (code.rawValue) handleCode(code.rawValue);
-            }
-          } catch {
-            // Detection throws while the video is still warming up; keep polling.
-          }
-          if (!cancelled) {
-            timer = window.setTimeout(() => {
-              void tick();
-            }, DETECT_INTERVAL_MS);
-          }
-        };
-        void tick();
-        return;
-      }
-
+      // ZXing covers every package code OCS uses, including 2D DataMatrix and
+      // GS1 DataBar, which the native BarcodeDetector API does not support.
       const [browser, library] = await Promise.all([import('@zxing/browser'), import('@zxing/library')]);
       if (cancelled) return;
 
@@ -159,7 +111,16 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
         library.BarcodeFormat.EAN_8,
         library.BarcodeFormat.UPC_A,
         library.BarcodeFormat.UPC_E,
+        library.BarcodeFormat.CODE_128,
+        library.BarcodeFormat.DATA_MATRIX,
+        library.BarcodeFormat.QR_CODE,
+        library.BarcodeFormat.RSS_14,
+        library.BarcodeFormat.RSS_EXPANDED,
       ]);
+      // GS1-128 encodes FNC1 as a separator; without this ZXing drops it and
+      // the GTIN can run into the batch number.
+      hints.set(library.DecodeHintType.ASSUME_GS1, true);
+      hints.set(library.DecodeHintType.TRY_HARDER, true);
       const reader = new browser.BrowserMultiFormatReader(hints, {
         delayBetweenScanAttempts: 140,
         delayBetweenScanSuccess: 600,
@@ -185,7 +146,6 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
 
     return () => {
       cancelled = true;
-      if (timer !== null) window.clearTimeout(timer);
       window.removeEventListener('keydown', handleKeyDown);
       stopStream();
       document.body.style.overflow = previousOverflow;
@@ -213,7 +173,7 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
         <header className="scanner-head">
           <div>
             <h2 id="scanner-title">Scan a barcode</h2>
-            <p>Point at the barcode on the package.</p>
+            <p>Point at the barcode on the package — UPC, EAN, Code 128, DataMatrix or DataBar.</p>
           </div>
           <button type="button" className="icon-btn scanner-close" onClick={onClose} aria-label="Close scanner" autoFocus>
             <X size={20} aria-hidden="true" />
