@@ -163,131 +163,43 @@ export function CatalogPage() {
     <div className="page catalog-page">
       <h1 className="sr-only">Search the OCS catalog</h1>
 
-      <section className="catalog-controls" aria-label="Search the OCS catalog">
-        <form className="catalog-search" role="search" onSubmit={handleSearchSubmit}>
-          <label className="search-field search-field-lg">
-            <Search size={20} aria-hidden="true" />
-            <span className="sr-only">Search the OCS catalog</span>
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={query}
-              onChange={(event) => updateParam('q', event.target.value)}
-              placeholder="Search products, brands, strains, terpenes…"
-              autoComplete="off"
-              enterKeyHint="search"
-              autoFocus
-            />
-            {query && (
-              <button
-                type="button"
-                className="search-clear"
-                onClick={() => {
-                  updateParam('q', '');
-                  searchInputRef.current?.focus();
-                }}
-                aria-label="Clear search"
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            )}
-          </label>
-          <button
-            ref={scanButtonRef}
-            type="button"
-            className="btn btn-primary scan-btn"
-            onClick={openScanner}
-            aria-label="Scan a barcode"
-          >
-            <ScanBarcode size={20} aria-hidden="true" />
-            <span className="scan-btn-label">Scan</span>
-          </button>
-        </form>
-
-        <div className="filter-row">
-          <div className="chip-row" role="group" aria-label="Filter by product type">
-            <button
-              type="button"
-              className={`chip${type === '' ? ' active' : ''}`}
-              aria-pressed={type === ''}
-              onClick={() => updateParam('type', '')}
-            >
-              All
-              {catalog && <span className="chip-count">{numberFormat.format(catalog.meta.productCount)}</span>}
-            </button>
-            {typeOptions.map((option) => (
-              <button
-                key={option}
-                type="button"
-                className={`chip${type === option ? ' active' : ''}`}
-                aria-pressed={type === option}
-                onClick={() => updateParam('type', option)}
-              >
-                {typeLabel(option)}
-                <span className="chip-count">{numberFormat.format(typeCounts[option] ?? 0)}</span>
-              </button>
-            ))}
-          </div>
-          <div className="select-row">
-            <button
-              type="button"
-              className={`chip stock-toggle${inStockOnly ? ' active' : ''}`}
-              aria-pressed={inStockOnly}
-              onClick={() => updateParam('stock', inStockOnly ? '' : '1')}
-            >
-              <span className="stock-dot" aria-hidden="true" />
-              In stock only
-            </button>
-            <label className="select-field">
-              <SlidersHorizontal size={16} aria-hidden="true" />
-              <span className="sr-only">Sort catalog results</span>
-              <select value={sort} onChange={(event) => updateParam('sort', event.target.value, 'relevance')}>
-                {SORTS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </div>
-
-        {result && (
-          <div className="result-line">
-            <p aria-live="polite">
-              {result.total > 0 ? (
-                <>
-                  <strong>{numberFormat.format(result.total)}</strong>{' '}
-                  {result.total === 1 ? 'product' : 'products'}
-                  {deferredQuery.trim() && (
-                    <>
-                      {' '}
-                      for “<span className="result-query">{deferredQuery.trim()}</span>”
-                    </>
-                  )}
-                  {type && <> in {typeLabel(type)}</>}
-                  {inStockOnly && <> · in stock only</>}
-                </>
-              ) : (
-                <>No matches</>
-              )}
-            </p>
-            {hasFilters && (
-              <button type="button" className="text-btn" onClick={clearFilters}>
-                Clear search &amp; filters
-              </button>
-            )}
-          </div>
-        )}
-
-        {result?.fuzzy && (
-          <p className="fuzzy-note">
-            No exact matches for “{deferredQuery.trim()}” — showing the closest products instead.
-          </p>
-        )}
-      </section>
-
       <div ref={resultsRef} className="catalog-results">
+        {result && (
+          <>
+            <div className="result-line">
+              <p aria-live="polite">
+                {result.total > 0 ? (
+                  <>
+                    <strong>{numberFormat.format(result.total)}</strong>{' '}
+                    {result.total === 1 ? 'product' : 'products'}
+                    {deferredQuery.trim() && (
+                      <>
+                        {' '}
+                        for “<span className="result-query">{deferredQuery.trim()}</span>”
+                      </>
+                    )}
+                    {type && <> in {typeLabel(type)}</>}
+                    {inStockOnly && <> · in stock only</>}
+                  </>
+                ) : (
+                  <>No matches</>
+                )}
+              </p>
+              {hasFilters && (
+                <button type="button" className="text-btn" onClick={clearFilters}>
+                  Clear search &amp; filters
+                </button>
+              )}
+            </div>
+
+            {result.fuzzy && (
+              <p className="fuzzy-note">
+                No exact matches for “{deferredQuery.trim()}” — showing the closest products instead.
+              </p>
+            )}
+          </>
+        )}
+
         {loading && !catalog ? (
           <CatalogSkeleton />
         ) : error ? (
@@ -348,6 +260,95 @@ export function CatalogPage() {
           )
         ) : null}
       </div>
+
+      <section className="catalog-dock" aria-label="Search the OCS catalog">
+        <form className="search-row catalog-search" role="search" onSubmit={handleSearchSubmit}>
+          <label className="search-field">
+            <Search size={18} aria-hidden="true" />
+            <span className="sr-only">Search the OCS catalog</span>
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={query}
+              onChange={(event) => updateParam('q', event.target.value)}
+              placeholder="Search products, brands, strains…"
+              autoComplete="off"
+              enterKeyHint="search"
+            />
+            {query && (
+              <button
+                type="button"
+                className="search-clear"
+                onClick={() => {
+                  updateParam('q', '');
+                  searchInputRef.current?.focus();
+                }}
+                aria-label="Clear search"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            )}
+          </label>
+          <button
+            ref={scanButtonRef}
+            type="button"
+            className="icon-btn scan-btn"
+            onClick={openScanner}
+            aria-label="Scan a barcode"
+            title="Scan a barcode"
+          >
+            <ScanBarcode size={19} aria-hidden="true" />
+          </button>
+        </form>
+
+        <div className="filter-row">
+          <div className="chip-row" role="group" aria-label="Filter by product type">
+            <button
+              type="button"
+              className={`chip${type === '' ? ' active' : ''}`}
+              aria-pressed={type === ''}
+              onClick={() => updateParam('type', '')}
+            >
+              All
+              {catalog && <span className="chip-count">{numberFormat.format(catalog.meta.productCount)}</span>}
+            </button>
+            {typeOptions.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={`chip${type === option ? ' active' : ''}`}
+                aria-pressed={type === option}
+                onClick={() => updateParam('type', option)}
+              >
+                {typeLabel(option)}
+                <span className="chip-count">{numberFormat.format(typeCounts[option] ?? 0)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="select-row">
+            <button
+              type="button"
+              className={`chip stock-toggle${inStockOnly ? ' active' : ''}`}
+              aria-pressed={inStockOnly}
+              onClick={() => updateParam('stock', inStockOnly ? '' : '1')}
+            >
+              <span className="stock-dot" aria-hidden="true" />
+              In stock
+            </button>
+            <label className="select-field">
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <span className="sr-only">Sort catalog results</span>
+              <select value={sort} onChange={(event) => updateParam('sort', event.target.value, 'relevance')}>
+                {SORTS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+      </section>
 
       {scannerOpen && (
         <BarcodeScanner onClose={closeScanner} onDetected={handleBarcode} message={scanMessage} />

@@ -89,7 +89,7 @@ export function Layout() {
       <header className="site-header">
         <div className="header-inner">
           <Link to="/" className="brand" aria-label="Stashbook home">
-            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={34} height={34} />
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={30} height={30} />
             <span className="brand-word">Stashbook</span>
           </Link>
 

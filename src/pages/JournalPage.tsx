@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useRef } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { LayoutGrid, List, Search, SearchX, Star, X } from 'lucide-react';
+import { LayoutGrid, List, Search, SearchX, X } from 'lucide-react';
 import { useStash } from '../hooks/useStash';
 import { filterEntries, journalStats } from '../lib/entries';
 import type { EntrySort, RatingFilter } from '../lib/entries';
@@ -144,37 +144,18 @@ export function JournalPage() {
         <div className="stat-card">
           <span className="stat-label">Entries</span>
           <strong className="stat-value">{stats.total}</strong>
-          <span className="stat-sub">
-            {stats.uniqueProducts} {stats.uniqueProducts === 1 ? 'product' : 'products'}
-          </span>
         </div>
         <div className="stat-card">
           <span className="stat-label">Avg rating</span>
-          <strong className="stat-value stat-value-star">
-            {stats.averageRating !== null ? (
-              <>
-                <Star size={20} fill="currentColor" aria-hidden="true" />
-                {stats.averageRating.toFixed(1)}
-              </>
-            ) : (
-              '—'
-            )}
-          </strong>
-          <span className="stat-sub">
-            {stats.rated} of {stats.total} rated
-          </span>
+          <strong className="stat-value">{stats.averageRating !== null ? stats.averageRating.toFixed(1) : '—'}</strong>
         </div>
         <div className="stat-card">
-          <span className="stat-label">Top category</span>
+          <span className="stat-label">Top type</span>
           <strong className="stat-value stat-value-text">{stats.topType ? typeLabel(stats.topType.type) : '—'}</strong>
-          <span className="stat-sub">
-            {stats.topType ? `${stats.topType.count} ${stats.topType.count === 1 ? 'entry' : 'entries'}` : '—'}
-          </span>
         </div>
         <div className="stat-card">
           <span className="stat-label">Favourites</span>
           <strong className="stat-value">{stats.favourites}</strong>
-          <span className="stat-sub">4.5+ stars</span>
         </div>
       </section>
 
@@ -205,11 +186,10 @@ export function JournalPage() {
             onClick={() => setView(view === 'list' ? 'gallery' : 'list')}
           >
             {view === 'list' ? (
-              <LayoutGrid size={17} aria-hidden="true" />
+              <LayoutGrid size={18} aria-hidden="true" />
             ) : (
-              <List size={17} aria-hidden="true" />
+              <List size={18} aria-hidden="true" />
             )}
-            <span>{view === 'list' ? 'Gallery' : 'List'}</span>
           </button>
         </form>
 
