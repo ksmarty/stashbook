@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Stashbook mark: a bold cream leaf-and-journal glyph on a green tile."""
+"""Generate the Stashbook mark: a gold-lidded stash jar with a cannabis leaf cutout."""
 from __future__ import annotations
 
 import math
@@ -12,112 +12,117 @@ PUBLIC = ROOT / "public"
 
 GREEN = "#12372a"
 CREAM = "#f4f1e8"
+GOLD = "#d9a441"
 
-SIZE = 512
-RADIUS = 116
+SIZE = 64
+TILE_RADIUS = 14
 
+LID = (18, 10, 28, 8, 3)
+JAR = (14, 21, 36, 33, 9)
+LEAF_BASE = (32.0, 45.0)
 LEAFLETS = [
-    (0, 208, 88),
-    (-44, 170, 74),
-    (44, 170, 74),
-    (-82, 136, 62),
-    (82, 136, 62),
+    (0, 20.0, 5.4),
+    (24, 18.0, 4.8),
+    (-24, 18.0, 4.8),
+    (48, 15.5, 4.4),
+    (-48, 15.5, 4.4),
+    (72, 12.5, 4.0),
+    (-72, 12.5, 4.0),
 ]
-ORIGIN = (256.0, 290.0)
-BOOK_Y = 336
-BOOK_H = 96
-BOOK_RX = 24
-LEFT_PAGE = (84, BOOK_Y, 158, BOOK_H)
-RIGHT_PAGE = (270, BOOK_Y, 158, BOOK_H)
-PAGE_LINES = [
-    (112, 364, 96, 12),
-    (112, 388, 68, 12),
-    (304, 364, 96, 12),
-    (304, 388, 68, 12),
-]
+STEM = ((32.0, 45.0), (32.0, 50.0), 2.4)
 
 
-def leaflet_polygon(angle: float, length: float, width: float, steps: int = 28) -> list[tuple[float, float]]:
-    ox, oy = ORIGIN
-    a = math.radians(angle)
-    dx, dy = math.sin(a), -math.cos(a)
-    px, py = math.cos(a), math.sin(a)
+def _rgba(hex_color: str) -> tuple[int, int, int, int]:
+    value = hex_color.lstrip("#")
+    return (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16), 255)
+
+
+def leaflet_geometry(angle: float, length: float, width: float):
+    """Return the base, tip and two quadratic control points for one leaflet."""
+    bx, by = LEAF_BASE
+    theta = math.radians(angle)
+    dx, dy = math.sin(theta), -math.cos(theta)
+    px, py = math.cos(theta), math.sin(theta)
+    tx, ty = bx + dx * length, by + dy * length
+    mx, my = (bx + tx) / 2, (by + ty) / 2
+    return (bx, by), (tx, ty), (mx + px * width, my + py * width), (mx - px * width, my - py * width)
+
+
+def leaflet_path(angle: float, length: float, width: float) -> str:
+    (bx, by), (tx, ty), (c1x, c1y), (c2x, c2y) = leaflet_geometry(angle, length, width)
+    return (
+        f"M{bx:.2f} {by:.2f} "
+        f"Q{c1x:.2f} {c1y:.2f} {tx:.2f} {ty:.2f} "
+        f"Q{c2x:.2f} {c2y:.2f} {bx:.2f} {by:.2f} Z"
+    )
+
+
+def leaflet_polygon(angle: float, length: float, width: float, steps: int = 24) -> list[tuple[float, float]]:
+    (bx, by), (tx, ty), (c1x, c1y), (c2x, c2y) = leaflet_geometry(angle, length, width)
     points: list[tuple[float, float]] = []
-    for side in (-1, 1):
-        indices = range(steps + 1) if side == -1 else range(steps, -1, -1)
-        for i in indices:
-            t = i / steps
-            r = length * t
-            half = (width / 2) * (math.sin(math.pi * (t**0.85)) ** 0.72)
-            points.append((ox + dx * r + side * px * half, oy + dy * r + side * py * half))
+    for t in (i / steps for i in range(steps + 1)):
+        u = 1 - t
+        points.append((u * u * bx + 2 * u * t * c1x + t * t * tx, u * u * by + 2 * u * t * c1y + t * t * ty))
+    for t in (i / steps for i in range(steps, -1, -1)):
+        u = 1 - t
+        points.append((u * u * tx + 2 * u * t * c2x + t * t * bx, u * u * ty + 2 * u * t * c2y + t * t * by))
     return points
 
 
-def svg_points(points: list[tuple[float, float]]) -> str:
-    return " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
-
-
 def build_svg() -> str:
-    shapes = []
-    for angle, length, width in LEAFLETS:
-        shapes.append(
-            f'    <polygon points="{svg_points(leaflet_polygon(angle, length, width))}" />'
-        )
-    lines = "\n".join(
-        f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2:g}" fill="{GREEN}" />'
-        for x, y, w, h in PAGE_LINES
-    )
+    paths = "\n".join(f'  <path d="{leaflet_path(a, l, w)}" fill="{GREEN}"/>' for a, l, w in LEAFLETS)
+    lx, ly, lw, lh, lr = LID
+    jx, jy, jw, jh, jr = JAR
+    (sx1, sy1), (sx2, sy2), sw = STEM
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SIZE} {SIZE}" role="img" aria-label="Stashbook">
   <title>Stashbook</title>
-  <rect width="{SIZE}" height="{SIZE}" rx="{RADIUS}" fill="{GREEN}" />
-  <rect x="10" y="10" width="{SIZE - 20}" height="{SIZE - 20}" rx="{RADIUS - 8}" fill="none" stroke="{CREAM}" stroke-opacity="0.14" stroke-width="12" />
-  <rect x="244" y="266" width="24" height="86" rx="12" fill="{CREAM}" />
-  <g fill="{CREAM}" stroke="{GREEN}" stroke-width="10" stroke-linejoin="round">
-{chr(10).join(shapes)}
-  </g>
-  <rect x="{LEFT_PAGE[0]}" y="{LEFT_PAGE[1]}" width="{LEFT_PAGE[2]}" height="{LEFT_PAGE[3]}" rx="{BOOK_RX}" fill="{CREAM}" />
-  <rect x="{RIGHT_PAGE[0]}" y="{RIGHT_PAGE[1]}" width="{RIGHT_PAGE[2]}" height="{RIGHT_PAGE[3]}" rx="{BOOK_RX}" fill="{CREAM}" />
-{lines}
+  <rect width="{SIZE}" height="{SIZE}" rx="{TILE_RADIUS}" fill="{GREEN}"/>
+  <rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="{lr}" fill="{GOLD}"/>
+  <rect x="{jx}" y="{jy}" width="{jw}" height="{jh}" rx="{jr}" fill="{CREAM}"/>
+{paths}
+  <path d="M{sx1:.0f} {sy1:.0f}V{sy2:.0f}" fill="none" stroke="{GREEN}" stroke-width="{sw}" stroke-linecap="round"/>
 </svg>
 """
 
 
 def render_png(size: int, *, full_bleed: bool) -> Image.Image:
     scale = 4
-    s = size * scale
-    unit = s / SIZE
-    image = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    canvas = size * scale
+    unit = canvas / SIZE
+    image = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
 
-    def sc(v: float) -> int:
-        return round(v * unit)
+    def px(value: float) -> int:
+        return round(value * unit)
 
     if full_bleed:
-        draw.rectangle([0, 0, s, s], fill=GREEN)
+        draw.rectangle([0, 0, canvas, canvas], fill=_rgba(GREEN))
     else:
-        draw.rounded_rectangle([0, 0, s - 1, s - 1], radius=sc(RADIUS), fill=GREEN)
-        draw.rounded_rectangle(
-            [sc(10), sc(10), s - 1 - sc(10), s - 1 - sc(10)],
-            radius=sc(RADIUS - 8),
-            outline=(244, 241, 232, 36),
-            width=max(1, sc(12)),
-        )
+        draw.rounded_rectangle([0, 0, canvas - 1, canvas - 1], radius=px(TILE_RADIUS), fill=_rgba(GREEN))
 
+    lx, ly, lw, lh, lr = LID
     draw.rounded_rectangle(
-        [sc(244), sc(266), sc(244 + 24), sc(266 + 86)],
-        radius=sc(12),
-        fill=CREAM,
+        [px(lx), px(ly), px(lx + lw), px(ly + lh)],
+        radius=px(lr),
+        fill=_rgba(GOLD),
     )
-    stroke = max(1, sc(10))
-    for angle, length, width in LEAFLETS:
-        pts = [(sc(x), sc(y)) for x, y in leaflet_polygon(angle, length, width)]
-        draw.polygon(pts, fill=CREAM, outline=GREEN, width=stroke)
-        draw.line(pts + [pts[0]], fill=GREEN, width=stroke, joint="curve")
 
-    for x, y, w, h in (LEFT_PAGE, RIGHT_PAGE):
-        draw.rounded_rectangle([sc(x), sc(y), sc(x + w), sc(y + h)], radius=sc(BOOK_RX), fill=CREAM)
-    for x, y, w, h in PAGE_LINES:
-        draw.rounded_rectangle([sc(x), sc(y), sc(x + w), sc(y + h)], radius=sc(h / 2), fill=GREEN)
+    jx, jy, jw, jh, jr = JAR
+    draw.rounded_rectangle(
+        [px(jx), px(jy), px(jx + jw), px(jy + jh)],
+        radius=px(jr),
+        fill=_rgba(CREAM),
+    )
+
+    for angle, length, width in LEAFLETS:
+        draw.polygon([(px(x), px(y)) for x, y in leaflet_polygon(angle, length, width)], fill=_rgba(GREEN))
+
+    (sx1, sy1), (sx2, sy2), sw = STEM
+    width = max(1, px(sw))
+    draw.line([(px(sx1), px(sy1)), (px(sx2), px(sy2))], fill=_rgba(GREEN), width=width)
+    radius = width / 2
+    for x, y in ((sx1, sy1), (sx2, sy2)):
+        draw.ellipse([px(x) - radius, px(y) - radius, px(x) + radius, px(y) + radius], fill=_rgba(GREEN))
 
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
