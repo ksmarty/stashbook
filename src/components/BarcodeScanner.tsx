@@ -31,6 +31,7 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
   const [starting, setStarting] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const lastCodeRef = useRef<{ value: string; at: number } | null>(null);
@@ -41,6 +42,12 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
     onCloseRef.current = onClose;
     onDetectedRef.current = onDetected;
   }, [onClose, onDetected]);
+
+  // Move focus to the dialog itself rather than the close button so opening the
+  // scanner doesn't light up the X with a focus ring.
+  useEffect(() => {
+    sheetRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -169,13 +176,13 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="scanner-sheet">
+      <div className="scanner-sheet" ref={sheetRef} tabIndex={-1}>
         <header className="scanner-head">
           <div>
             <h2 id="scanner-title">Scan a barcode</h2>
             <p>Point at the barcode on the package — UPC, EAN, Code 128, DataMatrix or DataBar.</p>
           </div>
-          <button type="button" className="icon-btn scanner-close" onClick={onClose} aria-label="Close scanner" autoFocus>
+          <button type="button" className="icon-btn scanner-close" onClick={onClose} aria-label="Close scanner">
             <X size={20} aria-hidden="true" />
           </button>
         </header>

@@ -81,6 +81,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (rating <= 0) return;
     if (!isIsoDate(consumedOn)) {
       setDateError('Pick a valid date.');
       return;
@@ -298,7 +299,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
           <Link to={cancelTo} className="btn btn-secondary btn-lg">
             Cancel
           </Link>
-          <button type="submit" className="btn btn-primary btn-lg">
+          <button type="submit" className="btn btn-primary btn-lg" disabled={rating <= 0}>
             <Save size={18} aria-hidden="true" />
             {mode === 'edit' ? 'Save changes' : 'Save to journal'}
           </button>

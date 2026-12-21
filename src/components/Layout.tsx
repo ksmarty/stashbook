@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BookOpen, Bookmark, Download, Search, Settings } from 'lucide-react';
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
@@ -26,9 +26,12 @@ export function Layout() {
   const { canInstall, isStandalone, install } = useInstallPrompt();
   const toast = useToast();
   const location = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
 
+  // The main column is its own scroll container, so route changes have to reset it
+  // rather than the window.
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    mainRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
 
   const handleInstall = async () => {
@@ -104,7 +107,7 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="app-main">
+      <main className="app-main" ref={mainRef}>
         <Outlet />
       </main>
 

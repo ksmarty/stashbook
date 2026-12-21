@@ -138,10 +138,6 @@ export function JournalPage() {
         <div>
           <h1>Journal</h1>
         </div>
-        <Link to="/" className="btn btn-primary">
-          <Search size={18} aria-hidden="true" />
-          Search
-        </Link>
       </header>
 
       <section className="stats-grid" aria-label="Journal summary">
