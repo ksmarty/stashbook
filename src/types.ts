@@ -61,8 +61,8 @@ export type ConsumptionEntry = {
   productType: string;
   productImage: string;
   variantTitle: string;
-  /** 0 means unrated; otherwise 0.5–5 in half-star steps. */
-  rating: number;
+  /** Null means unrated; 0 is a real zero-star rating; otherwise 0.5–5 in half-star steps. */
+  rating: number | null;
   comment: string;
   /** Where the product was bought. Empty string when not recorded. */
   purchasedFrom: string;
@@ -82,7 +82,7 @@ export type EntryDraft = {
   productType: string;
   productImage: string;
   variantTitle: string;
-  rating: number;
+  rating: number | null;
   comment: string;
   purchasedFrom: string;
   dosage: string;
@@ -98,7 +98,7 @@ export type Result<T = void> = { ok: true; value: T } | { ok: false; error: stri
 
 export type ExportPayload = {
   app: 'stashbook';
-  version: 1;
+  version: 2;
   exportedAt: string;
   entries: ConsumptionEntry[];
   saved: string[];

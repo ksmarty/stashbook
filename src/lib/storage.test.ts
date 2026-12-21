@@ -60,7 +60,10 @@ describe('validation helpers', () => {
     expect(storage.clampRating(9)).toBe(5);
     expect(storage.clampRating(-2)).toBe(0);
     expect(storage.clampRating('3.5')).toBe(3.5);
-    expect(storage.clampRating('nope')).toBe(0);
+    expect(storage.clampRating('nope')).toBeNull();
+    expect(storage.clampRating(null)).toBeNull();
+    expect(storage.clampRating(undefined)).toBeNull();
+    expect(storage.clampRating('')).toBeNull();
   });
 
   it('validates real ISO calendar dates only', () => {
@@ -158,7 +161,7 @@ describe('entry and saved mutations', () => {
     const failing = memoryStorage();
     const baseSetItem = failing.setItem.bind(failing);
     failing.setItem = (key, value) => {
-      if (key === 'stashbook.entries.v1') throw new Error('QuotaExceededError');
+      if (key === 'stashbook.entries.v2') throw new Error('QuotaExceededError');
       baseSetItem(key, value);
     };
     return freshStore(failing).then((mod) => {
@@ -177,13 +180,47 @@ describe('export and import', () => {
     storage.toggleSaved('p9');
     const payload = storage.buildExport();
     expect(payload.app).toBe('stashbook');
-    expect(payload.version).toBe(1);
+    expect(payload.version).toBe(2);
     const parsed = storage.parseImport(JSON.stringify(payload));
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.value.entries).toHaveLength(1);
     expect(parsed.value.entries[0]?.productTitle).toBe('Sour Diesel');
     expect(parsed.value.saved).toEqual(['p9']);
+  });
+
+  it('migrates v1 entries so old zero ratings become unrated, while new zero stars persist', async () => {
+    const legacy = memoryStorage();
+    legacy.setItem(
+      'stashbook.entries.v1',
+      JSON.stringify([{ ...draft, id: 'old-1', rating: 0 }]),
+    );
+    const migrated = await freshStore(legacy);
+    expect(migrated.getSnapshot().entries[0]?.rating).toBeNull();
+
+    const updated = migrated.updateEntry('old-1', { rating: 0 });
+    expect(updated.ok).toBe(true);
+    if (!updated.ok) return;
+    expect(updated.value.rating).toBe(0);
+    expect(legacy.getItem('stashbook.entries.v2')).toContain('"rating":0');
+
+    const reloaded = await freshStore(legacy);
+    expect(reloaded.getSnapshot().entries[0]?.rating).toBe(0);
+  });
+
+  it('reads version 1 exports with zero as unrated and version 2 zero as zero stars', () => {
+    const raw = { ...draft, id: 'old-1', rating: 0, consumedOn: '2026-03-10' };
+    const v1 = storage.parseImport(JSON.stringify({ app: 'stashbook', version: 1, entries: [raw] }));
+    expect(v1.ok).toBe(true);
+    if (!v1.ok) return;
+    expect(v1.value.entries[0]?.rating).toBeNull();
+
+    const v2 = storage.parseImport(
+      JSON.stringify({ app: 'stashbook', version: 2, entries: [{ ...raw, rating: 0 }] }),
+    );
+    expect(v2.ok).toBe(true);
+    if (!v2.ok) return;
+    expect(v2.value.entries[0]?.rating).toBe(0);
   });
 
   it('rejects malformed or non-Stashbook files', () => {

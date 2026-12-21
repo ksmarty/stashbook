@@ -45,7 +45,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
   const toast = useToast();
   const today = todayIso();
 
-  const [rating, setRating] = useState(entry?.rating ?? 0);
+  const [rating, setRating] = useState<number | null>(entry?.rating ?? null);
   const [comment, setComment] = useState(entry?.comment ?? '');
   const [consumedOn, setConsumedOn] = useState(entry?.consumedOn ?? today);
   const [variantTitle, setVariantTitle] = useState(entry?.variantTitle ?? initialVariant);
@@ -81,7 +81,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (rating <= 0) return;
+    if (rating === null) return;
     if (!isIsoDate(consumedOn)) {
       setDateError('Pick a valid date.');
       return;
@@ -174,8 +174,8 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
             <span className="form-label" id="rating-label">
               Rating
             </span>
-            {rating > 0 && (
-              <button type="button" className="text-btn" onClick={() => setRating(0)}>
+            {rating !== null && (
+              <button type="button" className="text-btn" onClick={() => setRating(null)}>
                 Clear rating
               </button>
             )}
@@ -299,7 +299,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
           <Link to={cancelTo} className="btn btn-secondary btn-lg">
             Cancel
           </Link>
-          <button type="submit" className="btn btn-primary btn-lg" disabled={rating <= 0}>
+          <button type="submit" className="btn btn-primary btn-lg" disabled={rating === null}>
             <Save size={18} aria-hidden="true" />
             {mode === 'edit' ? 'Save changes' : 'Save to journal'}
           </button>

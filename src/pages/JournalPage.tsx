@@ -24,6 +24,7 @@ const RATINGS: Array<{ value: RatingFilter; label: string }> = [
   { value: '4.5', label: '4.5+ stars' },
   { value: '4', label: '4+ stars' },
   { value: '3', label: '3+ stars' },
+  { value: '0', label: '0 stars' },
   { value: 'unrated', label: 'Unrated' },
 ];
 
@@ -181,11 +182,26 @@ export function JournalPage() {
           <EmptyState
             icon={<SearchX size={30} />}
             title="No matches"
-            description="Try a shorter search or clear the filters."
+            description={
+              deferredQuery.trim()
+                ? 'Nothing in your journal matches that search. Try the full OCS catalog instead.'
+                : 'Try a shorter search or clear the filters.'
+            }
             actions={
-              <button type="button" className="btn btn-secondary" onClick={clearFilters}>
-                Clear filters
-              </button>
+              <>
+                {deferredQuery.trim() && (
+                  <Link
+                    to={`/?q=${encodeURIComponent(deferredQuery.trim())}`}
+                    className="btn btn-primary"
+                  >
+                    <Search size={18} aria-hidden="true" />
+                    Search the catalog
+                  </Link>
+                )}
+                <button type="button" className="btn btn-secondary" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              </>
             }
           />
         ) : view === 'list' ? (

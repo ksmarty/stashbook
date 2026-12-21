@@ -6,8 +6,9 @@ A local-first PWA for keeping track of what you consume from the Ontario Cannabi
 
 - **Search the full OCS catalog** — 4,993 products with brand, format, potency, price, availability, terpenes and product details. Accessories and topicals are excluded. Typo-tolerant fuzzy matching kicks in when a search has no exact hits. The search box and filters sit in a compact bottom dock with results above them.
 - **Scan a barcode** — point the camera at the package and go straight to the log form with the matching product and size selected. Reads EAN/UPC, GS1 DataMatrix (the square codes on most cannabis packaging), GS1-128 and GS1 DataBar Expanded (including stacked), extracting the GTIN from the GS1 application identifiers. A barcode shared by two sizes (the same product) opens the in-stock size; a barcode shared by different products asks you to search by name. The camera is requested inside the scan tap so the browser treats it as a user gesture and remembers the permission for Stashbook; the last-used lens is stored on-device so repeat scans don't re-prompt or flip cameras.
-- **Log what you consumed** — a compact form that fits a phone screen without scrolling: swipe or drag across the stars for a half-step rating (0.5–5), notes that grow as you type (the 2,000-character counter only appears near the limit), the date at the bottom, the exact variant, a dosage note, and where you bought it. The **Bought from** field autocompletes every OCS Authorized Cannabis Store — 1,312 shops across 324 cities — while still accepting any free text you type. Save and Cancel stay pinned to the bottom of the screen.
-- **Browse your journal** — list and gallery views with a bottom search dock matching the catalog (search, type chips, rating and sort) and an icon-only list/gallery toggle.
+- **Log what you consumed** — a compact form that fits a phone screen without scrolling: swipe or drag across the stars for a half-step rating from **0 to 5** (including zero stars for a bad buy), notes that grow as you type (the 2,000-character counter only appears near the limit), the date at the bottom, the exact variant, a dosage note, and where you bought it. Clearing the rating leaves the entry unrated until you pick a value. The **Bought from** field autocompletes every OCS Authorized Cannabis Store — 1,312 shops across 324 cities — while still accepting any free text you type; recent stores are surfaced first and store suggestions link out to Google Maps. Save and Cancel stay pinned to the bottom of the screen.
+- **Browse your journal** — list and gallery views with a bottom search dock matching the catalog (search, type chips, rating including a **0 stars** filter, and sort) and an icon-only list/gallery toggle. A search with no matches offers to carry the query straight into the full catalog.
+- **Explore related products** — every product page ends with a similar-products row scored from the same brand, format, flavour and terpenes, with one-tap saving to the try list.
 - **Keep a try list** — save catalog products for later; saved items show whether you have already logged them.
 - **Look closer** — tap any product photo to open a full-screen viewer with pinch, wheel and button zoom up to 3×. Page-level zoom is locked so the app stays put; only the image zooms.
 - **Works offline** — the app shell and the catalog snapshot are precached by a service worker; product images are cached as you view them, using one canonical width per image and an in-memory blob cache so switching pages does not re-download them.
@@ -15,10 +16,12 @@ A local-first PWA for keeping track of what you consume from the Ontario Cannabi
 
 ## Data and privacy
 
-Everything you create is stored in `localStorage` under two keys:
+Everything you create is stored in `localStorage` on this device:
 
-- `stashbook.entries.v1` — consumption entries
+- `stashbook.entries.v2` — consumption entries (old `stashbook.entries.v1` data is migrated on first load)
 - `stashbook.saved.v1` — saved catalog products
+- `stashbook.view.v1` — journal list/gallery preference
+- `stashbook.recent-dealers.v1` — your last eight chosen stores, used to rank **Bought from** suggestions
 
 The only network requests are for the app itself, the bundled `catalog.json` and `dealers.json`, and OCS product images hosted on `cdn.shopify.com`. Nothing is sent anywhere. Store suggestions come from the local snapshot, so the field works offline.
 
@@ -44,7 +47,7 @@ npm run refresh-dealers
 
 ## Tests
 
-The Vitest suite covers catalog scoring and typo matching, entry filtering and stats, storage validation and export/import failure paths, dealer indexing/search, and the in-memory image cache (59 tests across 6 files).
+The Vitest suite covers catalog scoring and typo matching, entry filtering and stats (including zero-star ratings), storage validation, migration and export/import failure paths, dealer indexing/search, and the in-memory image cache (63 tests across 6 files).
 
 ```bash
 npm test
@@ -81,8 +84,8 @@ public/catalog.json        OCS snapshot precached by the service worker
 public/dealers.json        OCS Authorized Cannabis Stores snapshot
 scripts/refresh-catalog.mjs  rebuilds the catalog snapshot from ocs.ca
 scripts/refresh-dealers.mjs  rebuilds the dealer snapshot from the OCS store locator
-src/lib/                   catalog + fuzzy search, storage, entry helpers, colocated tests
-src/hooks/                 catalog loading, toast, online status
-src/components/            product cards, star rating, barcode scanner, nav
+src/lib/                   catalog + fuzzy search, storage, entry helpers, related products, dealers, colocated tests
+src/hooks/                 catalog loading, install prompt, toast, online status
+src/components/            product cards, star rating, barcode scanner, dealer autocomplete, image zoom, install dialog, nav
 src/pages/                 catalog, product detail, log entry, journal, entry, saved, settings
 ```

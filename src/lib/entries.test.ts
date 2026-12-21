@@ -51,7 +51,7 @@ describe('filterEntries', () => {
       productTitle: 'CBD Peach Gummies',
       productBrand: 'Vybes',
       productType: 'Edibles',
-      rating: 0,
+      rating: null,
       comment: '',
       consumedOn: '2026-03-08',
     }),
@@ -84,6 +84,28 @@ describe('filterEntries', () => {
     expect(filterEntries(entries, { ...baseQuery, rating: 'unrated' }).map((e) => e.id)).toEqual(['e3']);
   });
 
+  it('keeps zero stars distinct from unrated', () => {
+    const withZero = [
+      ...entries,
+      entry({ id: 'e4', productId: 'p4', rating: 0, consumedOn: '2026-03-09' }),
+    ];
+    expect(filterEntries(withZero, { ...baseQuery, rating: '0' }).map((e) => e.id)).toEqual(['e4']);
+    expect(filterEntries(withZero, { ...baseQuery, rating: 'unrated' }).map((e) => e.id)).toEqual(['e3']);
+    expect(filterEntries(withZero, { ...baseQuery, rating: '3' }).map((e) => e.id)).toEqual(['e2', 'e1']);
+    expect(filterEntries(withZero, { ...baseQuery, sort: 'rating-desc' }).map((e) => e.id)).toEqual([
+      'e1',
+      'e2',
+      'e4',
+      'e3',
+    ]);
+    expect(filterEntries(withZero, { ...baseQuery, sort: 'rating-asc' }).map((e) => e.id)).toEqual([
+      'e4',
+      'e2',
+      'e1',
+      'e3',
+    ]);
+  });
+
   it('sorts newest, oldest, rating, and title', () => {
     expect(filterEntries(entries, { ...baseQuery, sort: 'newest' }).map((e) => e.id)).toEqual(['e2', 'e1', 'e3']);
     expect(filterEntries(entries, { ...baseQuery, sort: 'oldest' }).map((e) => e.id)).toEqual(['e3', 'e1', 'e2']);
@@ -107,7 +129,7 @@ describe('journalStats', () => {
       entry(),
       entry({ id: 'e2', productId: 'p2', productType: 'Vapes', rating: 3 }),
       entry({ id: 'e3', productId: 'p1', productType: 'Flower', rating: 5 }),
-      entry({ id: 'e4', productId: 'p4', productType: 'Flower', rating: 0 }),
+      entry({ id: 'e4', productId: 'p4', productType: 'Flower', rating: null }),
     ]);
     expect(stats).toEqual({
       total: 4,
@@ -117,6 +139,17 @@ describe('journalStats', () => {
       topType: { type: 'Flower', count: 3 },
       favourites: 2,
     });
+  });
+
+  it('counts zero-star entries as rated but keeps unrated out of the average', () => {
+    const stats = journalStats([
+      entry({ id: 'z1', rating: 0 }),
+      entry({ id: 'z2', rating: 4 }),
+      entry({ id: 'z3', rating: null }),
+    ]);
+    expect(stats.rated).toBe(2);
+    expect(stats.averageRating).toBe(2);
+    expect(stats.favourites).toBe(0);
   });
 
   it('returns nulls for an empty journal', () => {
@@ -133,7 +166,8 @@ describe('journalStats', () => {
 
 describe('formatting helpers', () => {
   it('formats ratings', () => {
-    expect(formatRating(0)).toBe('Unrated');
+    expect(formatRating(null)).toBe('Unrated');
+    expect(formatRating(0)).toBe('0 / 5');
     expect(formatRating(4)).toBe('4 / 5');
     expect(formatRating(4.5)).toBe('4.5 / 5');
   });

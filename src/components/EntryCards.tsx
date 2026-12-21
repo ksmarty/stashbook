@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight, MessageSquare, Star } from 'lucide-react';
 import type { ConsumptionEntry } from '../types';
-import { entryImage, formatEntryDate } from '../lib/entries';
+import { entryImage, formatEntryDate, formatRating } from '../lib/entries';
 import { ProductImage } from './ProductImage';
 import { StarRating } from './StarRating';
 
@@ -28,7 +28,12 @@ export function EntryListRow({ entry }: { entry: ConsumptionEntry }) {
         {entry.comment.trim() && <p className="entry-comment">{commentPreview(entry.comment)}</p>}
       </div>
       <div className="entry-row-side">
-        <StarRating value={entry.rating} size={17} label="Your rating" showValue />
+        <StarRating
+          value={entry.rating}
+          size={17}
+          label="Your rating"
+          showValue={entry.rating !== null}
+        />
         {entry.comment.trim() && (
           <span className="comment-flag" aria-label="Has a comment">
             <MessageSquare size={13} aria-hidden="true" />
@@ -42,13 +47,14 @@ export function EntryListRow({ entry }: { entry: ConsumptionEntry }) {
 
 export function EntryGalleryCard({ entry }: { entry: ConsumptionEntry }) {
   const hasComment = entry.comment.trim().length > 0;
+  const isRated = entry.rating !== null;
   return (
     <Link to={`/entries/${entry.id}`} className="entry-card">
       <div className="entry-card-media">
         <ProductImage src={entryImage(entry)} alt={entry.productTitle} />
-        <span className={`rating-pill ${entry.rating > 0 ? 'rated' : ''}`}>
-          <Star size={13} fill={entry.rating > 0 ? 'currentColor' : 'none'} aria-hidden="true" />
-          {entry.rating > 0 ? entry.rating.toFixed(1).replace(/\.0$/, '') : 'New'}
+        <span className={`rating-pill ${isRated ? 'rated' : ''}`}>
+          <Star size={13} fill={isRated ? 'currentColor' : 'none'} aria-hidden="true" />
+          {entry.rating === null ? 'New' : formatRating(entry.rating).replace(' / 5', '')}
         </span>
       </div>
       <div className="entry-card-body">

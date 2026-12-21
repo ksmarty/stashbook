@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ScanBarcode, Search, SearchX, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
@@ -56,6 +56,7 @@ export function CatalogPage() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const scanButtonRef = useRef<HTMLButtonElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const query = params.get('q') ?? '';
   const type = params.get('type') ?? '';
@@ -162,6 +163,28 @@ export function CatalogPage() {
     if (outcome.value) toast('Saved to your try list.', 'success');
   };
 
+  const resultCount = result?.items.length ?? 0;
+
+  // The app scrolls inside .app-main rather than the document, so the
+  // observer's default viewport still clips against that scroll container.
+  // Re-observing whenever `visible` changes lets a tall screen keep filling
+  // until the sentinel drops out of the preload margin.
+  useEffect(() => {
+    if (resultCount <= visible) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setVisible((current) => Math.min(resultCount, current + PAGE_SIZE));
+      },
+      { rootMargin: '600px 0px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [visible, resultCount]);
+
   const typeCounts = catalog?.meta.typeCounts ?? {};
   const typeOptions = CATALOG_TYPE_ORDER.filter((t) => (typeCounts[t] ?? 0) > 0);
   const hasFilters = Boolean(query.trim() || type || sort !== 'relevance' || inStockOnly);
@@ -246,14 +269,12 @@ export function CatalogPage() {
                 ))}
               </section>
               {visible < result.items.length && (
-                <div className="load-more">
+                <div className="load-more auto-load" ref={sentinelRef}>
                   <p>
                     Showing {numberFormat.format(Math.min(visible, result.items.length))} of{' '}
                     {numberFormat.format(result.items.length)}
                   </p>
-                  <button type="button" className="btn btn-secondary btn-lg" onClick={() => setVisible((n) => n + PAGE_SIZE)}>
-                    Load more products
-                  </button>
+                  <span className="scroll-loader" aria-hidden="true" />
                 </div>
               )}
               {catalog && (

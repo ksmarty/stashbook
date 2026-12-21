@@ -1,6 +1,7 @@
 import type { ConsumptionEntry, ExportPayload, Result, StashState } from '../types';
 
-export const ENTRIES_KEY = 'stashbook.entries.v1';
+export const ENTRIES_KEY = 'stashbook.entries.v2';
+export const LEGACY_ENTRIES_KEY = 'stashbook.entries.v1';
 export const SAVED_KEY = 'stashbook.saved.v1';
 export const MAX_COMMENT_LENGTH = 2000;
 export const MAX_PURCHASED_FROM_LENGTH = 120;
@@ -19,9 +20,10 @@ function hasLocalStorage(): boolean {
   }
 }
 
-export function clampRating(value: unknown): number {
+export function clampRating(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
   const n = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(n)) return 0;
+  if (!Number.isFinite(n)) return null;
   const clamped = Math.min(5, Math.max(0, n));
   return Math.round(clamped * 2) / 2;
 }
@@ -38,7 +40,7 @@ function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
-export function sanitizeEntry(raw: unknown): ConsumptionEntry | null {
+export function sanitizeEntry(raw: unknown, legacyRatingZeroAsUnrated = false): ConsumptionEntry | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const id = asString(r.id).trim();
@@ -47,6 +49,7 @@ export function sanitizeEntry(raw: unknown): ConsumptionEntry | null {
   if (!id || !productId || !productTitle) return null;
   if (!isIsoDate(r.consumedOn)) return null;
   const now = new Date().toISOString();
+  const rating = clampRating(r.rating);
   return {
     id,
     productId,
@@ -56,7 +59,9 @@ export function sanitizeEntry(raw: unknown): ConsumptionEntry | null {
     productType: asString(r.productType),
     productImage: asString(r.productImage),
     variantTitle: asString(r.variantTitle),
-    rating: clampRating(r.rating),
+    // Version 1 used 0 for "unrated"; version 2 stores null for unrated and
+    // treats 0 as a real zero-star rating.
+    rating: legacyRatingZeroAsUnrated && rating === 0 ? null : rating,
     comment: asString(r.comment).slice(0, MAX_COMMENT_LENGTH),
     purchasedFrom: asString(r.purchasedFrom).trim().slice(0, MAX_PURCHASED_FROM_LENGTH),
     dosage: asString(r.dosage).trim().slice(0, MAX_DOSAGE_LENGTH),
@@ -66,7 +71,7 @@ export function sanitizeEntry(raw: unknown): ConsumptionEntry | null {
   };
 }
 
-function parseEntries(raw: string | null): ConsumptionEntry[] {
+function parseEntries(raw: string | null, legacyRatingZeroAsUnrated = false): ConsumptionEntry[] {
   if (!raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -74,7 +79,7 @@ function parseEntries(raw: string | null): ConsumptionEntry[] {
     const seen = new Set<string>();
     const entries: ConsumptionEntry[] = [];
     for (const item of parsed) {
-      const entry = sanitizeEntry(item);
+      const entry = sanitizeEntry(item, legacyRatingZeroAsUnrated);
       if (!entry || seen.has(entry.id)) continue;
       seen.add(entry.id);
       entries.push(entry);
@@ -99,8 +104,12 @@ function parseSaved(raw: string | null): string[] {
 export function loadState(): StashState {
   if (typeof window === 'undefined') return EMPTY_STATE;
   try {
+    const storedEntries = window.localStorage.getItem(ENTRIES_KEY);
     return {
-      entries: parseEntries(window.localStorage.getItem(ENTRIES_KEY)),
+      entries:
+        storedEntries !== null
+          ? parseEntries(storedEntries)
+          : parseEntries(window.localStorage.getItem(LEGACY_ENTRIES_KEY), true),
       saved: parseSaved(window.localStorage.getItem(SAVED_KEY)),
     };
   } catch {
@@ -143,7 +152,14 @@ function commit(next: StashState): Result {
 }
 
 function onStorage(event: StorageEvent): void {
-  if (event.key !== null && event.key !== ENTRIES_KEY && event.key !== SAVED_KEY) return;
+  if (
+    event.key !== null &&
+    event.key !== ENTRIES_KEY &&
+    event.key !== LEGACY_ENTRIES_KEY &&
+    event.key !== SAVED_KEY
+  ) {
+    return;
+  }
   state = loadState();
   emit();
 }
@@ -229,7 +245,7 @@ export function clearAll(): Result {
 export function buildExport(): ExportPayload {
   return {
     app: 'stashbook',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     entries: state.entries,
     saved: state.saved,
@@ -248,9 +264,14 @@ export function parseImport(raw: string): Result<{ entries: ConsumptionEntry[]; 
   if (p.app !== 'stashbook' || !Array.isArray(p.entries)) {
     return { ok: false, error: 'That file is not a Stashbook export.' };
   }
+  if (p.version !== undefined && p.version !== 1 && p.version !== 2) {
+    return { ok: false, error: 'That file is not a Stashbook export.' };
+  }
+  // Exports without a version came from version 1, where 0 meant unrated.
+  const legacyRatingZeroAsUnrated = p.version !== 2;
   const entries: ConsumptionEntry[] = [];
   for (const item of p.entries) {
-    const entry = sanitizeEntry(item);
+    const entry = sanitizeEntry(item, legacyRatingZeroAsUnrated);
     if (!entry) return { ok: false, error: 'The export contains an entry that could not be read. Nothing was imported.' };
     entries.push(entry);
   }

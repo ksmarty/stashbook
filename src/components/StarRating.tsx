@@ -3,8 +3,8 @@ import type { KeyboardEvent, PointerEvent } from 'react';
 import { Star } from 'lucide-react';
 
 type StarRatingProps = {
-  value: number;
-  onChange?: (value: number) => void;
+  value: number | null;
+  onChange?: (value: number | null) => void;
   size?: number;
   label?: string;
   showValue?: boolean;
@@ -19,7 +19,7 @@ function valueFromPointer(element: HTMLElement, clientX: number): number {
   if (rect.width <= 0) return 0.5;
   const ratio = (clientX - rect.left) / rect.width;
   const raw = ratio * 5;
-  return Math.min(5, Math.max(0.5, Math.ceil(raw * 2) / 2));
+  return Math.min(5, Math.max(0, Math.round(raw * 2) / 2));
 }
 
 function StarGlyph({ fill, size }: { fill: number; size: number }) {
@@ -38,7 +38,7 @@ export function StarRating({ value, onChange, size = 22, label = 'Rating', showV
   const sliderRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
   const dragPointerRef = useRef<number | null>(null);
-  const display = hover ?? value;
+  const display = hover ?? value ?? 0;
   const interactive = typeof onChange === 'function';
 
   const stars = Array.from({ length: 5 }, (_, index) => {
@@ -48,25 +48,33 @@ export function StarRating({ value, onChange, size = 22, label = 'Rating', showV
   });
 
   if (!interactive) {
-    const readable = value > 0 ? `${value} out of 5 stars` : 'Unrated';
+    const readable = value === null ? 'Unrated' : `${value} out of 5 stars`;
     return (
       <span className="star-rating-display" role="img" aria-label={`${label}: ${readable}`}>
         <span className="star-row">{stars}</span>
-        {showValue && <span className="star-value">{value > 0 ? value.toFixed(1) : '—'}</span>}
+        {showValue && <span className="star-value">{value === null ? '—' : value.toFixed(1)}</span>}
       </span>
     );
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    let next: number | null = null;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next = value <= 0 ? 0.5 : clampHalf(value + 0.5);
-    else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = clampHalf(value - 0.5);
-    else if (event.key === 'Home') next = 0.5;
-    else if (event.key === 'End') next = 5;
-    else if (event.key === 'Delete' || event.key === 'Backspace' || event.key === '0') next = 0;
-    if (next !== null) {
+    let next: number | null | undefined;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+      next = value === null ? 0.5 : clampHalf(value + 0.5);
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+      next = value === null ? 0 : clampHalf(value - 0.5);
+    } else if (event.key === 'Home') {
+      next = 0;
+    } else if (event.key === 'End') {
+      next = 5;
+    } else if (event.key === '0') {
+      next = 0;
+    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+      next = null;
+    }
+    if (next !== undefined) {
       event.preventDefault();
-      onChange(clampHalf(next));
+      onChange(next);
     }
   };
 
@@ -119,15 +127,15 @@ export function StarRating({ value, onChange, size = 22, label = 'Rating', showV
         className="star-input"
         role="slider"
         tabIndex={0}
-        aria-label={`${label}. Swipe across the stars or use arrow keys to change by half a star.`}
+        aria-label={`${label}. Swipe across the stars or use arrow keys to change by half a star. Press Home for zero stars or Delete to clear the rating.`}
         aria-valuemin={0}
         aria-valuemax={5}
-        aria-valuenow={value}
-        aria-valuetext={value > 0 ? `${value} out of 5 stars` : 'Unrated'}
+        aria-valuenow={value ?? 0}
+        aria-valuetext={value === null ? 'Unrated' : `${value} out of 5 stars`}
         onClick={(event) => {
           // A click that follows a drag would only repeat the pointer-up value.
           // Keyboard-generated clicks (Enter/Space) carry detail 0 and would
-          // otherwise jump the rating to 0.5; arrows, Home and End handle keys.
+          // otherwise jump the rating; arrows, Home, End, 0 and Delete handle keys.
           if (event.detail === 0 || draggingRef.current) return;
           applyPointer(event.currentTarget, event.clientX);
         }}
@@ -143,7 +151,7 @@ export function StarRating({ value, onChange, size = 22, label = 'Rating', showV
         {stars}
       </div>
       <span className="star-input-readout" aria-hidden="true">
-        {value > 0 ? `${value.toFixed(1).replace(/\.0$/, '')} / 5` : 'Not rated'}
+        {value === null ? 'Not rated' : `${value.toFixed(1).replace(/\.0$/, '')} / 5`}
       </span>
     </div>
   );

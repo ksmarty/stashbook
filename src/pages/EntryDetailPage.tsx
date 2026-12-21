@@ -113,7 +113,7 @@ export function EntryDetailPage() {
             <div className="entry-rating-line">
               <StarRating value={entry.rating} size={40} label="Your rating" />
               <span className="entry-rating-number">
-                {entry.rating > 0 ? (
+                {entry.rating !== null ? (
                   <>
                     {entry.rating.toFixed(1).replace(/\.0$/, '')}
                     <small>/ 5</small>

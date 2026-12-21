@@ -37,6 +37,61 @@ export const OCS_ONLINE: DealerSuggestion = {
   address: 'ocs.ca',
 };
 
+export const RECENT_DEALERS_KEY = 'stashbook.recent-dealers.v1';
+const MAX_RECENT_DEALERS = 8;
+
+export function mapsUrlForQuery(query: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query.trim())}`;
+}
+
+/** The online OCS store has no storefront, so it never gets a Maps link. */
+export function isOnlineDealer(suggestion: Pick<DealerSuggestion, 'name' | 'address'>): boolean {
+  return suggestion.address.trim().toLowerCase() === 'ocs.ca' || suggestion.name.trim().toLowerCase() === 'ocs.ca';
+}
+
+export function mapsUrlForDealer(suggestion: Pick<DealerSuggestion, 'name' | 'address' | 'city'>): string {
+  const parts = [suggestion.name, suggestion.address, suggestion.city].map((part) => part.trim()).filter(Boolean);
+  return mapsUrlForQuery(parts.join(', '));
+}
+
+export function readRecentDealers(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(RECENT_DEALERS_KEY) ?? '[]');
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    const recent: string[] = [];
+    for (const item of parsed) {
+      if (typeof item !== 'string') continue;
+      const value = item.trim().slice(0, 120);
+      const key = foldDealerText(value);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      recent.push(value);
+      if (recent.length >= MAX_RECENT_DEALERS) break;
+    }
+    return recent;
+  } catch {
+    return [];
+  }
+}
+
+export function rememberDealer(value: string): string[] {
+  const clean = value.trim().slice(0, 120);
+  if (!clean) return readRecentDealers();
+  const key = foldDealerText(clean);
+  const next = [clean, ...readRecentDealers().filter((item) => foldDealerText(item) !== key)].slice(
+    0,
+    MAX_RECENT_DEALERS,
+  );
+  try {
+    window.localStorage.setItem(RECENT_DEALERS_KEY, JSON.stringify(next));
+  } catch {
+    // Recents are a convenience; saving the journal must not depend on them.
+  }
+  return next;
+}
+
 let dealersPromise: Promise<DealerList> | null = null;
 
 /** Loads the OCS Authorized Cannabis Store snapshot once per page session. */
@@ -158,13 +213,30 @@ export function searchDealers(
   index: DealerIndexEntry[],
   query: string,
   limit = 8,
+  recent: string[] = [],
 ): DealerIndexEntry[] {
+  const recentKeys = recent.map(foldDealerText).filter(Boolean);
+  const recentBoost = (entry: DealerIndexEntry): number => {
+    let position = recentKeys.indexOf(foldDealerText(entry.value));
+    if (position === -1) position = recentKeys.indexOf(entry.nameKey);
+    return position === -1 ? 0 : Math.max(40, 150 - position * 12);
+  };
+
   const queryKey = foldDealerText(query);
-  if (!queryKey) return index.slice(0, limit);
+  if (!queryKey) {
+    return index
+      .map((entry, order) => ({ entry, order, boost: recentBoost(entry) }))
+      .sort((a, b) => b.boost - a.boost || a.order - b.order)
+      .slice(0, limit)
+      .map((item) => item.entry);
+  }
   const tokens = queryKey.split(' ').filter(Boolean);
 
   return index
-    .map((entry, order) => ({ entry, order, score: scoreDealer(entry, tokens, queryKey) }))
+    .map((entry, order) => {
+      const base = scoreDealer(entry, tokens, queryKey);
+      return { entry, order, score: base < 0 ? -1 : base + recentBoost(entry) };
+    })
     .filter((item) => item.score >= 0)
     .sort(
       (a, b) =>

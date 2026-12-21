@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { MapPin } from 'lucide-react';
+import { Clock, ExternalLink, MapPin } from 'lucide-react';
 import {
   buildDealerIndex,
+  foldDealerText,
+  isOnlineDealer,
   loadDealers,
+  mapsUrlForDealer,
+  readRecentDealers,
+  rememberDealer,
   searchDealers,
   type DealerIndexEntry,
 } from '../lib/dealers';
@@ -28,8 +33,9 @@ export function DealerAutocomplete({
   const [index, setIndex] = useState<DealerIndexEntry[] | null>(null);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [recent, setRecent] = useState<string[]>(() => readRecentDealers());
   const listboxId = `${id}-dealer-listbox`;
-  const optionRefs = useRef<Array<HTMLLIElement | null>>([]);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     let alive = true;
@@ -46,17 +52,25 @@ export function DealerAutocomplete({
     };
   }, []);
 
+  const recentKeys = useMemo(() => new Set(recent.map(foldDealerText)), [recent]);
+
   const matches = useMemo(() => {
     if (!index) return [];
     const seen = new Set<string>();
     const unique: DealerIndexEntry[] = [];
-    for (const entry of searchDealers(index, value, MAX_SUGGESTIONS * 3)) {
+    for (const entry of searchDealers(index, value, MAX_SUGGESTIONS * 3, recent)) {
       if (seen.has(entry.value)) continue;
       seen.add(entry.value);
       unique.push(entry);
       if (unique.length >= MAX_SUGGESTIONS) break;
     }
     return unique;
+  }, [index, value, recent]);
+
+  const currentDealer = useMemo(() => {
+    if (!index || !value.trim()) return null;
+    const key = foldDealerText(value);
+    return index.find((entry) => foldDealerText(entry.value) === key) ?? null;
   }, [index, value]);
 
   useEffect(() => {
@@ -69,6 +83,7 @@ export function DealerAutocomplete({
   };
 
   const choose = (entry: DealerIndexEntry) => {
+    setRecent(rememberDealer(entry.value));
     onChange(entry.value);
     close();
   };
@@ -101,6 +116,7 @@ export function DealerAutocomplete({
   };
 
   const menuOpen = open && (index === null || matches.length > 0 || value.trim().length > 0);
+  const showCurrentMap = currentDealer !== null && !isOnlineDealer(currentDealer);
 
   return (
     <div
@@ -138,37 +154,76 @@ export function DealerAutocomplete({
             : undefined
         }
       />
+      {showCurrentMap && currentDealer && (
+        <a
+          className="dealer-current-map"
+          href={mapsUrlForDealer(currentDealer)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <MapPin size={13} aria-hidden="true" />
+          Open in Google Maps
+          <ExternalLink size={12} aria-hidden="true" />
+        </a>
+      )}
       {menuOpen && (
         <div className="dealer-menu">
           {index === null ? (
             <p className="dealer-status">Loading OCS stores…</p>
           ) : matches.length > 0 ? (
             <ul id={listboxId} role="listbox" className="dealer-list" aria-label="OCS store suggestions">
-              {matches.map((entry, index_) => (
-                <li
-                  key={entry.value}
-                  ref={(node) => {
-                    optionRefs.current[index_] = node;
-                  }}
-                  id={`${id}-dealer-option-${index_}`}
-                  role="option"
-                  aria-selected={index_ === activeIndex}
-                  className={`dealer-option${index_ === activeIndex ? ' is-active' : ''}`}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => choose(entry)}
-                >
-                  <span className="dealer-option-icon" aria-hidden="true">
-                    <MapPin size={15} />
-                  </span>
-                  <span className="dealer-option-copy">
-                    <span className="dealer-option-name">{entry.name}</span>
-                    <span className="dealer-option-meta">
-                      {entry.city}
-                      {entry.address ? ` · ${entry.address}` : ''}
-                    </span>
-                  </span>
-                </li>
-              ))}
+              {matches.map((entry, index_) => {
+                const isRecent = recentKeys.has(foldDealerText(entry.value));
+                const canMap = !isOnlineDealer(entry);
+                return (
+                  <li key={entry.value} role="presentation" className="dealer-option-row">
+                    <button
+                      ref={(node) => {
+                        optionRefs.current[index_] = node;
+                      }}
+                      type="button"
+                      id={`${id}-dealer-option-${index_}`}
+                      role="option"
+                      aria-selected={index_ === activeIndex}
+                      className={`dealer-option${index_ === activeIndex ? ' is-active' : ''}`}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => choose(entry)}
+                    >
+                      <span className="dealer-option-icon" aria-hidden="true">
+                        <MapPin size={15} />
+                      </span>
+                      <span className="dealer-option-copy">
+                        <span className="dealer-option-name">
+                          {entry.name}
+                          {isRecent && (
+                            <span className="dealer-recent">
+                              <Clock size={10} aria-hidden="true" />
+                              Recent
+                            </span>
+                          )}
+                        </span>
+                        <span className="dealer-option-meta">
+                          {entry.city}
+                          {entry.address ? ` · ${entry.address}` : ''}
+                        </span>
+                      </span>
+                    </button>
+                    {canMap && (
+                      <a
+                        className="dealer-option-map"
+                        href={mapsUrlForDealer(entry)}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Open ${entry.name} in Google Maps`}
+                        title={`Open ${entry.name} in Google Maps`}
+                        onMouseDown={(event) => event.preventDefault()}
+                      >
+                        <ExternalLink size={15} aria-hidden="true" />
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <div id={listboxId} role="listbox" aria-label="OCS store suggestions">

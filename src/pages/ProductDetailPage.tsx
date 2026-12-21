@@ -28,7 +28,9 @@ import { toggleSaved } from '../lib/storage';
 import { EntryListRow } from '../components/EntryCards';
 import { EmptyState } from '../components/EmptyState';
 import { ProductImage } from '../components/ProductImage';
+import { ProductCard } from '../components/ProductCard';
 import { ZoomableImage } from '../components/ImageZoom';
+import { getRelatedProducts } from '../lib/related';
 
 export function ProductDetailPage() {
   const { productId } = useParams();
@@ -49,6 +51,11 @@ export function ProductDetailPage() {
             .sort((a, b) => b.consumedOn.localeCompare(a.consumedOn) || b.createdAt.localeCompare(a.createdAt))
         : [],
     [entries, product],
+  );
+
+  const related = useMemo(
+    () => getRelatedProducts(catalog, product ?? null, 6),
+    [catalog, product],
   );
 
   if (loading && !catalog) {
@@ -112,8 +119,8 @@ export function ProductDetailPage() {
   const isSaved = savedIds.has(product.id);
   const ocsUrl = `https://ocs.ca/products/${product.handle}`;
 
-  const handleToggleSaved = () => {
-    const outcome = toggleSaved(product.id);
+  const handleToggleSaved = (productIdToToggle: string) => {
+    const outcome = toggleSaved(productIdToToggle);
     if (!outcome.ok) {
       toast(outcome.error, 'error');
       return;
@@ -246,7 +253,7 @@ export function ProductDetailPage() {
               type="button"
               className={`btn btn-secondary btn-lg${isSaved ? ' is-saved' : ''}`}
               aria-pressed={isSaved}
-              onClick={handleToggleSaved}
+              onClick={() => handleToggleSaved(product.id)}
             >
               <Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
               {isSaved ? 'On your try list' : 'Save to try list'}
@@ -304,6 +311,26 @@ export function ProductDetailPage() {
           <div className="entry-list">
             {history.map((entry) => (
               <EntryListRow key={entry.id} entry={entry} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {related.length > 0 && (
+        <section className="product-history related-products" aria-label="Similar products">
+          <div className="section-heading-row">
+            <div>
+              <h2>Similar products</h2>
+            </div>
+          </div>
+          <div className="product-grid related-grid">
+            {related.map((item) => (
+              <ProductCard
+                key={item.id}
+                product={item}
+                saved={savedIds.has(item.id)}
+                onToggleSaved={() => handleToggleSaved(item.id)}
+              />
             ))}
           </div>
         </section>
