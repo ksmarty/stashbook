@@ -7,11 +7,9 @@ import {
   ExternalLink,
   FlaskConical,
   MapPin,
-  MessageSquareText,
   Package,
   PenLine,
   RotateCcw,
-  Star,
   Store,
   Trash2,
   TriangleAlert,
@@ -143,10 +141,6 @@ export function EntryDetailPage() {
 
       <section className="review-card review-card-panel" aria-label="Rating and notes">
         <div className="review-rating">
-          <h2 className="review-card-heading">
-            <Star size={17} aria-hidden="true" />
-            Your rating
-          </h2>
           <div className="entry-rating-line">
             <StarRating value={entry.rating} size={40} label="Your rating" />
             <span className="entry-rating-number">
@@ -163,10 +157,6 @@ export function EntryDetailPage() {
         </div>
 
         <div className="review-notes-section">
-          <h2 className="review-card-heading">
-            <MessageSquareText size={17} aria-hidden="true" />
-            Your notes
-          </h2>
           {entry.comment.trim() ? (
             <p className="notes-text">{entry.comment}</p>
           ) : (
@@ -241,29 +231,6 @@ export function EntryDetailPage() {
         </dl>
       </section>
 
-      <section className="review-card review-actions-card" aria-label="Entry actions">
-        <div className="entry-detail-actions">
-          <Link to={`/entries/${entry.id}/edit`} className="btn btn-primary">
-            <PenLine size={17} aria-hidden="true" />
-            Edit entry
-          </Link>
-          {product && (
-            <Link to={logAgainTo} className="btn btn-secondary">
-              <RotateCcw size={17} aria-hidden="true" />
-              Log again
-            </Link>
-          )}
-          <button
-            type="button"
-            className="btn btn-danger-ghost"
-            onClick={() => setConfirmingDelete(true)}
-          >
-            <Trash2 size={17} aria-hidden="true" />
-            Delete
-          </button>
-        </div>
-      </section>
-
       {otherEntries.length > 0 && (
         <section className="related-entries" aria-label="Other entries for this product">
           <div className="section-heading-row">
@@ -278,6 +245,31 @@ export function EntryDetailPage() {
           </div>
         </section>
       )}
+
+      <div className="entry-actions-dock">
+        <section className="review-card review-actions-card" aria-label="Entry actions">
+          <div className="entry-detail-actions">
+            <Link to={`/entries/${entry.id}/edit`} className="btn btn-primary">
+              <PenLine size={17} aria-hidden="true" />
+              Edit entry
+            </Link>
+            {product && (
+              <Link to={logAgainTo} className="btn btn-secondary">
+                <RotateCcw size={17} aria-hidden="true" />
+                Log again
+              </Link>
+            )}
+            <button
+              type="button"
+              className="btn btn-danger-ghost"
+              onClick={() => setConfirmingDelete(true)}
+            >
+              <Trash2 size={17} aria-hidden="true" />
+              Delete
+            </button>
+          </div>
+        </section>
+      </div>
 
       <ConfirmDialog
         open={confirmingDelete}

@@ -219,87 +219,89 @@ export function JournalPage() {
         )}
       </div>
 
-      <section className="catalog-dock journal-dock" aria-label="Search and filter your journal">
-        <form className="search-row catalog-search" role="search" onSubmit={handleSearchSubmit}>
-          <label className="search-field">
-            <Search size={18} aria-hidden="true" />
-            <span className="sr-only">Search your consumed entries</span>
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={query}
-              onChange={(event) => updateParam('q', event.target.value)}
-              placeholder="Search your journal"
-              autoComplete="off"
-              enterKeyHint="search"
-            />
-            {query && (
-              <button type="button" className="search-clear" onClick={() => updateParam('q', '')} aria-label="Clear search">
-                <X size={16} aria-hidden="true" />
-              </button>
-            )}
-          </label>
-          <button
-            type="button"
-            className="icon-btn scan-btn view-toggle-btn"
-            aria-label={view === 'list' ? 'Switch to gallery view' : 'Switch to list view'}
-            onClick={() => setView(view === 'list' ? 'gallery' : 'list')}
-          >
-            {view === 'list' ? (
-              <LayoutGrid size={18} aria-hidden="true" />
-            ) : (
-              <List size={18} aria-hidden="true" />
-            )}
-          </button>
-        </form>
-
-        <div className="filter-row">
-          <div className="chip-row" role="group" aria-label="Filter by category">
+      <div className="catalog-dock-shell">
+        <section className="catalog-dock journal-dock" aria-label="Search and filter your journal">
+          <form className="search-row catalog-search" role="search" onSubmit={handleSearchSubmit}>
+            <label className="search-field">
+              <Search size={18} aria-hidden="true" />
+              <span className="sr-only">Search your consumed entries</span>
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={query}
+                onChange={(event) => updateParam('q', event.target.value)}
+                placeholder="Search your journal"
+                autoComplete="off"
+                enterKeyHint="search"
+              />
+              {query && (
+                <button type="button" className="search-clear" onClick={() => updateParam('q', '')} aria-label="Clear search">
+                  <X size={16} aria-hidden="true" />
+                </button>
+              )}
+            </label>
             <button
               type="button"
-              className={`chip${type === '' ? ' active' : ''}`}
-              aria-pressed={type === ''}
-              onClick={() => updateParam('type', '')}
+              className="icon-btn scan-btn view-toggle-btn"
+              aria-label={view === 'list' ? 'Switch to gallery view' : 'Switch to list view'}
+              onClick={() => setView(view === 'list' ? 'gallery' : 'list')}
             >
-              All
+              {view === 'list' ? (
+                <LayoutGrid size={18} aria-hidden="true" />
+              ) : (
+                <List size={18} aria-hidden="true" />
+              )}
             </button>
-            {typeOptions.map(([option, count]) => (
+          </form>
+
+          <div className="filter-row">
+            <div className="chip-row" role="group" aria-label="Filter by category">
               <button
-                key={option}
                 type="button"
-                className={`chip${type === option ? ' active' : ''}`}
-                aria-pressed={type === option}
-                onClick={() => updateParam('type', option)}
+                className={`chip${type === '' ? ' active' : ''}`}
+                aria-pressed={type === ''}
+                onClick={() => updateParam('type', '')}
               >
-                {typeLabel(option)}
-                <span className="chip-count">{count}</span>
+                All
               </button>
-            ))}
+              {typeOptions.map(([option, count]) => (
+                <button
+                  key={option}
+                  type="button"
+                  className={`chip${type === option ? ' active' : ''}`}
+                  aria-pressed={type === option}
+                  onClick={() => updateParam('type', option)}
+                >
+                  {typeLabel(option)}
+                  <span className="chip-count">{count}</span>
+                </button>
+              ))}
+            </div>
+            <div className="select-row">
+              <label className="select-field">
+                <span className="sr-only">Filter by rating</span>
+                <select value={rating} onChange={(event) => updateParam('rating', event.target.value, 'all')}>
+                  {RATINGS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="select-field">
+                <span className="sr-only">Sort entries</span>
+                <select value={sort} onChange={(event) => updateParam('sort', event.target.value, 'newest')}>
+                  {SORTS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
           </div>
-          <div className="select-row">
-            <label className="select-field">
-              <span className="sr-only">Filter by rating</span>
-              <select value={rating} onChange={(event) => updateParam('rating', event.target.value, 'all')}>
-                {RATINGS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="select-field">
-              <span className="sr-only">Sort entries</span>
-              <select value={sort} onChange={(event) => updateParam('sort', event.target.value, 'newest')}>
-                {SORTS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

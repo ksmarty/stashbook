@@ -4854,3 +4854,85 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     font-size: 0.8rem;
   }
 }
+
+/* Sticky search docks: full-bleed shell hides content under the gap beside the
+   bottom nav, with a soft fade above the dock. */
+.catalog-dock-shell {
+  position: sticky;
+  bottom: 0;
+  z-index: 35;
+  margin: 36px -24px 0;
+  padding: 0 24px 10px;
+  background: var(--paper);
+}
+
+.catalog-dock-shell::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 32px;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(242, 239, 230, 0.95) 0%,
+    rgba(242, 239, 230, 0.72) 35%,
+    rgba(242, 239, 230, 0) 100%
+  );
+}
+
+.catalog-dock-shell .catalog-dock {
+  position: static;
+  margin-top: 0;
+}
+
+.catalog-page,
+.journal-page {
+  padding-bottom: 0;
+}
+
+/* Entry detail actions float at the bottom of the page. */
+.entry-detail-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding-bottom: 0;
+}
+
+.entry-actions-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  margin: auto -24px 0;
+  padding: 12px 24px 10px;
+  background: var(--paper);
+}
+
+.entry-actions-dock .review-actions-card {
+  margin-bottom: 0;
+}
+
+@media (max-width: 820px) {
+  .catalog-dock-shell,
+  .entry-actions-dock {
+    margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+    margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+  }
+
+  .catalog-dock-shell {
+    margin-top: 30px;
+    padding-bottom: 6px;
+  }
+
+  .catalog-dock-shell::before {
+    height: 26px;
+  }
+
+  .entry-actions-dock {
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+}
