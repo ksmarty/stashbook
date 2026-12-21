@@ -4,6 +4,7 @@ import {
   entryImage,
   filterEntries,
   formatEntryDate,
+  formatLongDate,
   formatRating,
   journalStats,
   todayIso,
@@ -189,5 +190,7 @@ describe('formatting helpers', () => {
     expect(formatEntryDate(iso)).toBe('Yesterday');
     expect(formatEntryDate('2024-02-29')).toMatch(/2024/);
     expect(formatEntryDate('not-a-date')).toBe('not-a-date');
+    expect(formatLongDate('2024-02-29')).toBe('Feb 29, 2024');
+    expect(formatLongDate('not-a-date')).toBe('not-a-date');
   });
 });

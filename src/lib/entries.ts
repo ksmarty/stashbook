@@ -118,8 +118,7 @@ export function formatLongDate(iso: string): string {
   const date = parseIsoDate(iso);
   if (!date) return iso;
   return new Intl.DateTimeFormat('en-CA', {
-    weekday: 'long',
-    month: 'long',
+    month: 'short',
     day: 'numeric',
     year: 'numeric',
   }).format(date);

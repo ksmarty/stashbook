@@ -1574,38 +1574,45 @@ button.chip:hover {
   box-shadow: var(--shadow-sm);
 }
 
-.review-product-strip {
+.review-product-card {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 22px;
-  background: #fbf9f3;
-  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+  padding: 12px 18px 12px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+a.review-product-card:hover {
+  border-color: rgba(18, 55, 42, 0.28);
+  box-shadow: 0 14px 30px -22px rgba(12, 40, 30, 0.45);
 }
 
 .review-product-thumb {
   flex-shrink: 0;
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 76px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 16px;
   background: #f0ece2;
 }
 
-.review-product-thumb .image-zoom-badge {
-  top: 4px;
-  right: 4px;
-  width: 20px;
-  height: 20px;
-}
-
-.review-product-thumb .image-zoom-badge svg {
-  width: 10px;
-  height: 10px;
+.review-product-thumb .product-img,
+.review-product-thumb .img-placeholder {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .review-product-copy {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
@@ -1638,27 +1645,46 @@ button.chip:hover {
   font-size: 0.6rem;
 }
 
-.review-catalog-link {
-  font-size: 0.76rem;
+.review-product-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
 }
 
-.review-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: clamp(22px, 4vw, 34px) clamp(18px, 4vw, 36px) clamp(22px, 3.5vw, 30px);
+.review-card-panel {
+  padding: clamp(22px, 4vw, 32px) clamp(18px, 4vw, 36px);
   text-align: center;
+}
+
+.review-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 560;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.review-card-heading svg {
+  color: var(--green);
 }
 
 .review-rating {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
-.review-rating .section-label {
-  margin: 0;
+.review-rating .review-card-heading {
+  margin-bottom: 0;
+}
+
+.review-actions-card {
+  padding: 14px 18px;
 }
 
 .entry-rating-line {
@@ -1688,29 +1714,46 @@ button.chip:hover {
   color: var(--muted);
 }
 
-.review-notes {
+.review-notes-section {
   width: 100%;
   max-width: 680px;
-  margin-top: 22px;
-  padding-top: 20px;
+  margin: 24px auto 0;
+  padding-top: 22px;
   border-top: 1px solid var(--line);
 }
 
-.notes-heading {
+.review-empty-notes {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  color: var(--green);
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.92rem;
 }
 
-.notes-heading h2 {
+.review-empty-notes p {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.12rem;
-  font-weight: 560;
-  color: var(--ink);
+}
+
+.review-add-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  background: #f7f4ec;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--green);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.review-add-note:hover {
+  background: #efeadf;
+  border-color: rgba(18, 55, 42, 0.25);
 }
 
 .notes-text {
@@ -1724,10 +1767,6 @@ button.chip:hover {
   overflow-wrap: anywhere;
 }
 
-.review-empty-note {
-  margin: 0;
-}
-
 .review-facts {
   display: flex;
   flex-wrap: wrap;
@@ -1735,7 +1774,7 @@ button.chip:hover {
   gap: 8px;
   width: 100%;
   max-width: 720px;
-  margin: 22px auto 0;
+  margin: 0 auto;
 }
 
 .review-fact {
@@ -1785,7 +1824,7 @@ button.chip:hover {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin-top: 24px;
+  margin-top: 0;
 }
 
 .entry-detail-actions .btn {
@@ -2210,11 +2249,16 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 }
 
 .dealer-option {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 7px 8px;
+  padding: 7px 30px 7px 8px;
+  border: 0;
   border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -2232,6 +2276,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 
 .dealer-option-copy {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
   gap: 1px;
@@ -2242,6 +2287,17 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   font-size: 0.86rem;
   font-weight: 600;
   line-height: 1.25;
+}
+
+.dealer-recent-icon {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  transform: translateY(-50%);
 }
 
 .dealer-option-meta {
@@ -4711,15 +4767,17 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     border-radius: 20px;
   }
 
-  .review-product-strip {
+  .review-product-card {
     gap: 10px;
-    padding: 10px 12px;
+    margin-bottom: 12px;
+    padding: 10px 12px 10px 10px;
+    border-radius: 18px;
   }
 
   .review-product-thumb {
-    width: 50px;
-    height: 50px;
-    border-radius: 11px;
+    width: 58px;
+    height: 58px;
+    border-radius: 12px;
   }
 
   .review-product-copy h1 {
@@ -4731,12 +4789,22 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     margin-top: 4px;
   }
 
-  .review-catalog-link {
-    font-size: 0.7rem;
+  .review-product-chevron {
+    width: 18px;
+    height: 18px;
   }
 
-  .review-body {
+  .review-card-panel {
     padding: 18px 14px 20px;
+  }
+
+  .review-card-heading {
+    margin-bottom: 10px;
+    font-size: 1rem;
+  }
+
+  .review-rating .review-card-heading {
+    margin-bottom: 0;
   }
 
   .entry-rating-line {
@@ -4747,13 +4815,9 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     font-size: 1.45rem;
   }
 
-  .review-notes {
+  .review-notes-section {
     margin-top: 16px;
-    padding-top: 14px;
-  }
-
-  .notes-heading h2 {
-    font-size: 1rem;
+    padding-top: 16px;
   }
 
   .notes-text {
@@ -4762,7 +4826,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 
   .review-facts {
     gap: 6px;
-    margin-top: 16px;
   }
 
   .review-fact {
@@ -4776,9 +4839,12 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     font-size: 0.84rem;
   }
 
+  .review-actions-card {
+    padding: 12px;
+  }
+
   .entry-detail-actions {
     gap: 8px;
-    margin-top: 18px;
   }
 
   .entry-detail-actions .btn {

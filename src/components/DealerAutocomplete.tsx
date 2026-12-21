@@ -171,20 +171,18 @@ export function DealerAutocomplete({
                         <MapPin size={15} />
                       </span>
                       <span className="dealer-option-copy">
-                        <span className="dealer-option-name">
-                          {entry.name}
-                          {isRecent && (
-                            <span className="dealer-recent">
-                              <Clock size={10} aria-hidden="true" />
-                              Recent
-                            </span>
-                          )}
-                        </span>
+                        <span className="dealer-option-name">{entry.name}</span>
                         <span className="dealer-option-meta">
                           {entry.city}
                           {entry.address ? ` · ${entry.address}` : ''}
                         </span>
                       </span>
+                      {isRecent && (
+                        <span className="dealer-recent-icon" title="Recently used">
+                          <Clock size={13} aria-hidden="true" />
+                          <span className="sr-only">Recently used</span>
+                        </span>
+                      )}
                     </button>
                   </li>
                 );
