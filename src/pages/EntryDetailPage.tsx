@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FlaskConical,
   MessageSquareText,
+  Package,
   PenLine,
   RotateCcw,
   Store,
@@ -81,103 +82,124 @@ export function EntryDetailPage() {
         </Link>
       </div>
 
-      <article className="entry-detail-card">
-        <div className="entry-detail-media">
-          <ZoomableImage src={entryImage(entry, 900)} alt={entry.productTitle} eager />
-        </div>
-        <div className="entry-detail-copy">
-          <p className="eyebrow">{entry.productBrand || 'Unbranded'}</p>
-          <h1>{entry.productTitle}</h1>
-          <div className="entry-detail-meta">
-            <span className="badge badge-type">{typeLabel(entry.productType)}</span>
-            {entry.variantTitle && <span className="badge badge-soft">{entry.variantTitle}</span>}
-            <span className="entry-date">
-              <CalendarDays size={15} aria-hidden="true" />
-              <time dateTime={entry.consumedOn} title={formatLongDate(entry.consumedOn)}>
-                {formatLongDate(entry.consumedOn)}
-              </time>
-            </span>
+      <article className="review-card">
+        <header className="review-product-strip">
+          <div className="review-product-thumb">
+            <ZoomableImage src={entryImage(entry, 300)} alt={entry.productTitle} eager />
           </div>
+          <div className="review-product-copy">
+            <p className="eyebrow">{entry.productBrand || 'Unbranded'}</p>
+            <h1>{entry.productTitle}</h1>
+            <div className="review-product-meta">
+              <span className="badge badge-type">{typeLabel(entry.productType)}</span>
+              {product && (
+                <Link to={`/catalog/${product.id}`} className="text-link inline-link review-catalog-link">
+                  View in OCS catalog
+                  <ExternalLink size={13} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          </div>
+        </header>
 
-          <div className="entry-detail-rating">
-            <span className="section-label">Rating</span>
+        <div className="review-body">
+          <div className="review-rating">
+            <span className="section-label">Your rating</span>
             <div className="entry-rating-line">
-              <StarRating value={entry.rating} size={34} label="Your rating" />
+              <StarRating value={entry.rating} size={40} label="Your rating" />
               <span className="entry-rating-number">
-                {entry.rating > 0 ? `${entry.rating.toFixed(1).replace(/\.0$/, '')} / 5` : 'Unrated'}
+                {entry.rating > 0 ? (
+                  <>
+                    {entry.rating.toFixed(1).replace(/\.0$/, '')}
+                    <small>/ 5</small>
+                  </>
+                ) : (
+                  'Unrated'
+                )}
               </span>
             </div>
           </div>
 
-          <div className="detail-actions entry-detail-actions">
-            <Link to={`/entries/${entry.id}/edit`} className="btn btn-primary btn-lg">
-              <PenLine size={18} aria-hidden="true" />
+          <section className="review-notes" aria-label="Your notes">
+            <div className="notes-heading">
+              <MessageSquareText size={18} aria-hidden="true" />
+              <h2>Your notes</h2>
+            </div>
+            {entry.comment.trim() ? (
+              <p className="notes-text">{entry.comment}</p>
+            ) : (
+              <p className="muted-text review-empty-note">
+                No notes yet.{' '}
+                <Link to={`/entries/${entry.id}/edit`} className="text-link inline-link">
+                  Add one
+                </Link>
+              </p>
+            )}
+          </section>
+
+          <dl className="review-facts">
+            <div className="review-fact">
+              <dt>
+                <CalendarDays size={14} aria-hidden="true" />
+                Date
+              </dt>
+              <dd>
+                <time dateTime={entry.consumedOn} title={formatLongDate(entry.consumedOn)}>
+                  {formatLongDate(entry.consumedOn)}
+                </time>
+              </dd>
+            </div>
+            {entry.variantTitle && (
+              <div className="review-fact">
+                <dt>
+                  <Package size={14} aria-hidden="true" />
+                  Size / option
+                </dt>
+                <dd>{entry.variantTitle}</dd>
+              </div>
+            )}
+            {entry.purchasedFrom && (
+              <div className="review-fact">
+                <dt>
+                  <Store size={14} aria-hidden="true" />
+                  Bought from
+                </dt>
+                <dd>{entry.purchasedFrom}</dd>
+              </div>
+            )}
+            {entry.dosage && (
+              <div className="review-fact">
+                <dt>
+                  <FlaskConical size={14} aria-hidden="true" />
+                  Dosage
+                </dt>
+                <dd>{entry.dosage}</dd>
+              </div>
+            )}
+          </dl>
+
+          <div className="entry-detail-actions">
+            <Link to={`/entries/${entry.id}/edit`} className="btn btn-primary">
+              <PenLine size={17} aria-hidden="true" />
               Edit entry
             </Link>
             {product && (
-              <Link to={logAgainTo} className="btn btn-secondary btn-lg">
-                <RotateCcw size={18} aria-hidden="true" />
+              <Link to={logAgainTo} className="btn btn-secondary">
+                <RotateCcw size={17} aria-hidden="true" />
                 Log again
               </Link>
             )}
             <button
               type="button"
-              className="btn btn-danger-ghost btn-lg"
+              className="btn btn-danger-ghost"
               onClick={() => setConfirmingDelete(true)}
             >
-              <Trash2 size={18} aria-hidden="true" />
+              <Trash2 size={17} aria-hidden="true" />
               Delete
             </button>
           </div>
-
-          {(entry.purchasedFrom || entry.dosage) && (
-            <dl className="entry-extra-facts">
-              {entry.purchasedFrom && (
-                <div>
-                  <dt>
-                    <Store size={15} aria-hidden="true" />
-                    Bought from
-                  </dt>
-                  <dd>{entry.purchasedFrom}</dd>
-                </div>
-              )}
-              {entry.dosage && (
-                <div>
-                  <dt>
-                    <FlaskConical size={15} aria-hidden="true" />
-                    Dosage
-                  </dt>
-                  <dd>{entry.dosage}</dd>
-                </div>
-              )}
-            </dl>
-          )}
-
-          {product && (
-            <Link to={`/catalog/${product.id}`} className="text-link">
-              View product in the OCS catalog
-              <ExternalLink size={16} aria-hidden="true" />
-            </Link>
-          )}
         </div>
       </article>
-
-      <section className="notes-card" aria-label="Your notes">
-        <div className="notes-heading">
-          <MessageSquareText size={19} aria-hidden="true" />
-          <h2>Notes</h2>
-        </div>
-        {entry.comment.trim() ? (
-          <p className="notes-text">{entry.comment}</p>
-        ) : (
-          <p className="muted-text">
-            No notes.{' '}
-            <Link to={`/entries/${entry.id}/edit`} className="text-link inline-link">
-              Add one
-            </Link>
-          </p>
-        )}
-      </section>
 
       {otherEntries.length > 0 && (
         <section className="related-entries" aria-label="Other entries for this product">

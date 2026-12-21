@@ -1624,92 +1624,145 @@ button.chip:hover {
 
 /* ---------- Entry detail ---------- */
 
-.entry-detail-card {
-  display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
-  gap: clamp(22px, 4vw, 44px);
+.entry-detail-page {
+  max-width: 940px;
+}
+
+.review-card {
   margin-bottom: 20px;
-  padding: clamp(16px, 2.5vw, 24px);
+  overflow: hidden;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 28px;
   box-shadow: var(--shadow-sm);
 }
 
-.entry-detail-media {
-  aspect-ratio: 1 / 1;
+.review-product-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 22px;
+  background: #fbf9f3;
+  border-bottom: 1px solid var(--line);
+}
+
+.review-product-thumb {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: 14px;
   background: #f0ece2;
 }
 
-.entry-detail-copy {
+.review-product-thumb .image-zoom-badge {
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+}
+
+.review-product-thumb .image-zoom-badge svg {
+  width: 10px;
+  height: 10px;
+}
+
+.review-product-copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 10px 8px 10px 0;
+  min-width: 0;
 }
 
-.entry-detail-copy h1 {
-  margin: 0 0 12px;
+.review-product-copy .eyebrow {
+  margin: 0;
+  font-size: 0.64rem;
+}
+
+.review-product-copy h1 {
+  margin: 1px 0 0;
   font-family: var(--font-display);
-  font-size: clamp(1.9rem, 3.4vw, 2.8rem);
+  font-size: clamp(1.2rem, 2.4vw, 1.55rem);
   font-weight: 560;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
 }
 
-.entry-detail-meta {
+.review-product-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 22px;
+  margin-top: 5px;
 }
 
-.entry-date {
-  display: inline-flex;
+.review-product-meta .badge {
+  padding: 3px 8px;
+  font-size: 0.6rem;
+}
+
+.review-catalog-link {
+  font-size: 0.76rem;
+}
+
+.review-body {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  color: var(--ink-soft);
-  font-size: 0.83rem;
-  font-weight: 550;
+  padding: clamp(22px, 4vw, 34px) clamp(18px, 4vw, 36px) clamp(22px, 3.5vw, 30px);
+  text-align: center;
 }
 
-.entry-detail-rating {
-  margin-bottom: 22px;
+.review-rating {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-rating .section-label {
+  margin: 0;
 }
 
 .entry-rating-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 12px;
 }
 
 .entry-rating-number {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
   font-weight: 600;
+  line-height: 1;
   color: var(--green);
 }
 
-.entry-detail-actions {
-  margin-bottom: 14px;
+.entry-rating-number small {
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
 }
 
-.notes-card {
-  margin-bottom: 28px;
-  padding: 24px 26px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  box-shadow: var(--shadow-sm);
+.review-notes {
+  width: 100%;
+  max-width: 680px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
 }
 
 .notes-heading {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   margin-bottom: 10px;
   color: var(--green);
@@ -1718,18 +1771,95 @@ button.chip:hover {
 .notes-heading h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 1.12rem;
   font-weight: 560;
   color: var(--ink);
 }
 
 .notes-text {
-  margin: 0;
+  max-width: 620px;
+  margin: 0 auto;
   color: var(--ink-soft);
-  font-size: 0.98rem;
+  font-size: 1rem;
   line-height: 1.7;
+  text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.review-empty-note {
+  margin: 0;
+}
+
+.review-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 720px;
+  margin: 22px auto 0;
+}
+
+.review-fact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 136px;
+  max-width: 260px;
+  padding: 9px 14px;
+  background: #f7f4ec;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.review-fact dt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.review-fact dt svg {
+  color: var(--green);
+}
+
+.review-fact dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 550;
+  line-height: 1.3;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.entry-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.entry-detail-actions .btn {
+  height: 42px;
+  padding: 0 16px;
+  font-size: 0.85rem;
+}
+
+.entry-detail-actions .btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .related-entries {
@@ -3068,27 +3198,16 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 
 .catalog-page,
 .journal-page {
-  padding-bottom: 28px;
-}
-
-.journal-page {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-}
-
-.journal-page .journal-results {
-  flex: 1 0 auto;
-  margin-bottom: 12px;
+  padding-bottom: 10px;
 }
 
 .catalog-results,
 .journal-results {
+  flex: 1 0 auto;
   padding-bottom: 4px;
-}
-
-.journal-dock {
-  margin-top: auto;
 }
 
 .catalog-dock {
@@ -3339,14 +3458,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 
   .detail-gallery {
     position: static;
-  }
-
-  .entry-detail-card {
-    grid-template-columns: 1fr;
-  }
-
-  .entry-detail-copy {
-    padding: 4px 6px 8px;
   }
 }
 
@@ -3675,13 +3786,8 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     font-size: clamp(1.8rem, 8vw, 2.4rem);
   }
 
-  .detail-actions .btn,
-  .entry-detail-actions .btn {
+  .detail-actions .btn {
     flex: 1;
-  }
-
-  .notes-card {
-    padding: 18px;
   }
 
   .log-topbar {
@@ -4177,40 +4283,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 }
 
 
-.entry-extra-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-  margin: 14px 0 0;
-}
-
-.entry-extra-facts div {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.entry-extra-facts dt {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  text-transform: uppercase;
-}
-
-.entry-extra-facts dt svg {
-  color: var(--green);
-}
-
-.entry-extra-facts dd {
-  margin: 0;
-  font-size: 0.92rem;
-  color: var(--ink);
-}
-
 /* Logging is a focused, full-screen task on phones: drop the site header and
    tighten spacing on short viewports so every field stays above the Save bar. */
 @media (max-width: 820px) {
@@ -4430,7 +4502,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 
   .catalog-page,
   .journal-page {
-    padding-bottom: 12px;
+    padding-bottom: 6px;
   }
 
   .catalog-dock {
@@ -4548,5 +4620,89 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     height: 40px;
     min-height: 40px;
     border-radius: 8px;
+  }
+}
+
+/* Review card — phone */
+@media (max-width: 640px) {
+  .review-card {
+    border-radius: 20px;
+  }
+
+  .review-product-strip {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .review-product-thumb {
+    width: 50px;
+    height: 50px;
+    border-radius: 11px;
+  }
+
+  .review-product-copy h1 {
+    font-size: 1.1rem;
+  }
+
+  .review-product-meta {
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .review-catalog-link {
+    font-size: 0.7rem;
+  }
+
+  .review-body {
+    padding: 18px 14px 20px;
+  }
+
+  .entry-rating-line {
+    gap: 8px;
+  }
+
+  .entry-rating-number {
+    font-size: 1.45rem;
+  }
+
+  .review-notes {
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+
+  .notes-heading h2 {
+    font-size: 1rem;
+  }
+
+  .notes-text {
+    font-size: 0.95rem;
+  }
+
+  .review-facts {
+    gap: 6px;
+    margin-top: 16px;
+  }
+
+  .review-fact {
+    flex: 1 1 calc(50% - 3px);
+    min-width: 0;
+    max-width: none;
+    padding: 8px 10px;
+  }
+
+  .review-fact dd {
+    font-size: 0.84rem;
+  }
+
+  .entry-detail-actions {
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .entry-detail-actions .btn {
+    flex: 0 1 auto;
+    height: 40px;
+    padding: 0 12px;
+    font-size: 0.8rem;
   }
 }
