@@ -11,6 +11,7 @@ import { toggleSaved } from '../lib/storage';
 import { ProductCard } from '../components/ProductCard';
 import { EmptyState } from '../components/EmptyState';
 import { BarcodeScanner } from '../components/BarcodeScanner';
+import { requestCameraStream } from '../lib/camera';
 
 const PAGE_SIZE = 48;
 
@@ -50,6 +51,7 @@ export function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [scannerStream, setScannerStream] = useState<Promise<MediaStream> | null>(null);
   const [scanMessage, setScanMessage] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -92,11 +94,17 @@ export function CatalogPage() {
 
   const openScanner = () => {
     setScanMessage(null);
+    // Request inside the click handler so iOS treats the permission prompt as
+    // part of a user gesture and remembers the grant for the site.
+    const stream = requestCameraStream();
+    void stream.catch(() => {});
+    setScannerStream(stream);
     setScannerOpen(true);
   };
 
   const closeScanner = () => {
     setScannerOpen(false);
+    setScannerStream(null);
     setScanMessage(null);
     window.requestAnimationFrame(() => scanButtonRef.current?.focus());
   };
@@ -351,7 +359,12 @@ export function CatalogPage() {
       </section>
 
       {scannerOpen && (
-        <BarcodeScanner onClose={closeScanner} onDetected={handleBarcode} message={scanMessage} />
+        <BarcodeScanner
+          onClose={closeScanner}
+          onDetected={handleBarcode}
+          message={scanMessage}
+          initialStream={scannerStream}
+        />
       )}
     </div>
   );

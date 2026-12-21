@@ -159,8 +159,52 @@ export function JournalPage() {
         </div>
       </section>
 
-      <section className="journal-toolbar" aria-label="Search and filter your journal">
-        <form className="search-row" role="search" onSubmit={handleSearchSubmit}>
+      <div ref={resultsRef} className="journal-results">
+        <div className="result-line">
+          <p>
+            Showing <strong>{filtered.length}</strong> of {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
+            {deferredQuery.trim() && (
+              <>
+                {' '}
+                for “<span className="result-query">{deferredQuery.trim()}</span>”
+              </>
+            )}
+          </p>
+          {hasFilters && (
+            <button type="button" className="text-btn" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
+        </div>
+
+        {filtered.length === 0 ? (
+          <EmptyState
+            icon={<SearchX size={30} />}
+            title="No matches"
+            description="Try a shorter search or clear the filters."
+            actions={
+              <button type="button" className="btn btn-secondary" onClick={clearFilters}>
+                Clear filters
+              </button>
+            }
+          />
+        ) : view === 'list' ? (
+          <section className="entry-list" aria-label="Consumed entries, list view">
+            {filtered.map((entry) => (
+              <EntryListRow key={entry.id} entry={entry} />
+            ))}
+          </section>
+        ) : (
+          <section className="entry-gallery" aria-label="Consumed entries, gallery view">
+            {filtered.map((entry) => (
+              <EntryGalleryCard key={entry.id} entry={entry} />
+            ))}
+          </section>
+        )}
+      </div>
+
+      <section className="catalog-dock journal-dock" aria-label="Search and filter your journal">
+        <form className="search-row catalog-search" role="search" onSubmit={handleSearchSubmit}>
           <label className="search-field">
             <Search size={18} aria-hidden="true" />
             <span className="sr-only">Search your consumed entries</span>
@@ -181,7 +225,7 @@ export function JournalPage() {
           </label>
           <button
             type="button"
-            className="view-toggle-btn"
+            className="icon-btn scan-btn view-toggle-btn"
             aria-label={view === 'list' ? 'Switch to gallery view' : 'Switch to list view'}
             onClick={() => setView(view === 'list' ? 'gallery' : 'list')}
           >
@@ -239,51 +283,7 @@ export function JournalPage() {
             </label>
           </div>
         </div>
-
-        <div className="result-line">
-          <p>
-            Showing <strong>{filtered.length}</strong> of {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
-            {deferredQuery.trim() && (
-              <>
-                {' '}
-                for “<span className="result-query">{deferredQuery.trim()}</span>”
-              </>
-            )}
-          </p>
-          {hasFilters && (
-            <button type="button" className="text-btn" onClick={clearFilters}>
-              Clear filters
-            </button>
-          )}
-        </div>
       </section>
-
-      <div ref={resultsRef} className="journal-results">
-        {filtered.length === 0 ? (
-          <EmptyState
-            icon={<SearchX size={30} />}
-            title="No matches"
-            description="Try a shorter search or clear the filters."
-            actions={
-              <button type="button" className="btn btn-secondary" onClick={clearFilters}>
-                Clear filters
-              </button>
-            }
-          />
-        ) : view === 'list' ? (
-          <section className="entry-list" aria-label="Consumed entries, list view">
-            {filtered.map((entry) => (
-              <EntryListRow key={entry.id} entry={entry} />
-            ))}
-          </section>
-        ) : (
-          <section className="entry-gallery" aria-label="Consumed entries, gallery view">
-            {filtered.map((entry) => (
-              <EntryGalleryCard key={entry.id} entry={entry} />
-            ))}
-          </section>
-        )}
-      </div>
     </div>
   );
 }

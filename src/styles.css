@@ -529,7 +529,6 @@ textarea {
 
 /* ---------- Toolbars & filters ---------- */
 
-.journal-toolbar,
 .catalog-controls {
   display: flex;
   flex-direction: column;
@@ -2664,15 +2663,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 
 /* Toolbars and filters */
 
-.journal-toolbar {
-  gap: 9px;
-  margin-bottom: 12px;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: none;
-}
-
 .search-field {
   gap: 8px;
   height: 42px;
@@ -2933,12 +2923,29 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 
 /* Catalog dock */
 
-.catalog-page {
+.catalog-page,
+.journal-page {
   padding-bottom: 28px;
 }
 
-.catalog-results {
+.journal-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.journal-page .journal-results {
+  flex: 1 0 auto;
+  margin-bottom: 12px;
+}
+
+.catalog-results,
+.journal-results {
   padding-bottom: 4px;
+}
+
+.journal-dock {
+  margin-top: auto;
 }
 
 .catalog-dock {
@@ -3374,13 +3381,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     border-radius: 20px;
   }
 
-  .journal-toolbar {
-    gap: 8px;
-    margin-bottom: 10px;
-    padding: 10px;
-    border-radius: 16px;
-  }
-
   .search-row {
     flex-direction: row;
     align-items: center;
@@ -3390,47 +3390,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   .search-row .search-field {
     flex: 1 1 auto;
     width: auto;
-  }
-
-  .journal-toolbar .search-field,
-  .journal-toolbar .view-toggle-btn {
-    height: 42px;
-    border-radius: 13px;
-  }
-
-  .journal-toolbar .search-field {
-    padding: 0 11px;
-  }
-
-  .journal-toolbar .view-toggle-btn {
-    padding: 0 11px;
-  }
-
-  .journal-toolbar .filter-row {
-    gap: 8px;
-  }
-
-  .journal-toolbar .chip-row {
-    gap: 5px;
-  }
-
-  .journal-toolbar .chip {
-    gap: 4px;
-    padding: 5px 10px;
-    font-size: 0.77rem;
-  }
-
-  .journal-toolbar .select-field {
-    height: 36px;
-    border-radius: 10px;
-  }
-
-  .journal-toolbar .select-field select {
-    font-size: 0.79rem;
-  }
-
-  .journal-toolbar .result-line {
-    font-size: 0.78rem;
   }
 
   .filter-row {
@@ -3892,6 +3851,18 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   line-height: 1.4;
 }
 
+.scanner-permission-note {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(244, 241, 232, 0.14);
+  border-radius: 10px;
+  background: rgba(244, 241, 232, 0.06);
+  color: rgba(244, 241, 232, 0.82);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
 .scanner-hint {
   margin: 0;
   font-size: 0.78rem;
@@ -4257,47 +4228,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     font-size: 0.88rem;
   }
 
-  .journal-toolbar {
-    gap: 7px;
-    margin-bottom: 8px;
-    padding: 8px;
-    border-radius: 10px;
-  }
-
-  .journal-toolbar .search-field,
-  .journal-toolbar .view-toggle-btn {
-    height: 40px;
-    border-radius: 8px;
-  }
-
-  .journal-toolbar .view-toggle-btn {
-    width: 40px;
-    padding: 0;
-  }
-
-  .journal-toolbar .chip-row {
-    gap: 3px;
-  }
-
-  .journal-toolbar .chip {
-    padding: 4px 6px;
-    border-radius: 6px;
-    font-size: 0.71rem;
-  }
-
-  .journal-toolbar .chip-count {
-    font-size: 0.62rem;
-  }
-
-  .journal-toolbar .select-field {
-    height: 32px;
-    border-radius: 7px;
-  }
-
-  .journal-toolbar .select-field select {
-    font-size: 0.75rem;
-  }
-
   .entry-row {
     grid-template-columns: 48px minmax(0, 1fr) auto;
     gap: 10px;
@@ -4355,7 +4285,8 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     height: 28px;
   }
 
-  .catalog-page {
+  .catalog-page,
+  .journal-page {
     padding-bottom: 12px;
   }
 
@@ -4426,7 +4357,8 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     padding: 0 9px;
   }
 
-  .catalog-results .result-line {
+  .catalog-results .result-line,
+  .journal-results .result-line {
     padding-bottom: 8px;
     font-size: 0.76rem;
   }

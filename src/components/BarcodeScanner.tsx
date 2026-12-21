@@ -3,6 +3,12 @@ import { createPortal } from 'react-dom';
 import { CameraOff, RotateCcw, X } from 'lucide-react';
 import type { IScannerControls } from '@zxing/browser';
 import type { DecodeHintType } from '@zxing/library';
+import {
+  queryCameraPermission,
+  rememberCameraId,
+  requestCameraStream,
+  type CameraPermissionState,
+} from '../lib/camera';
 
 function cameraErrorMessage(error: unknown): string {
   if (error instanceof DOMException) {
@@ -24,17 +30,20 @@ type BarcodeScannerProps = {
   onClose: () => void;
   onDetected: (raw: string) => void;
   message?: string | null;
+  initialStream?: Promise<MediaStream> | null;
 };
 
-export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerProps) {
+export function BarcodeScanner({ onClose, onDetected, message, initialStream }: BarcodeScannerProps) {
   const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [permission, setPermission] = useState<CameraPermissionState>('unknown');
   const videoRef = useRef<HTMLVideoElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const lastCodeRef = useRef<{ value: string; at: number } | null>(null);
+  const retryStreamRef = useRef<Promise<MediaStream> | null>(null);
   const onCloseRef = useRef(onClose);
   const onDetectedRef = useRef(onDetected);
 
@@ -48,6 +57,16 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
   useEffect(() => {
     sheetRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    void queryCameraPermission().then((state) => {
+      if (alive) setPermission(state);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [attempt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,23 +100,19 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
     };
 
     const start = async () => {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Camera scanning needs a secure connection (HTTPS). Open Stashbook over HTTPS and try again.');
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-      });
+      // The first attempt uses the stream already requested inside the click
+      // handler, which keeps the permission prompt tied to a user gesture on
+      // iOS. Retries request a fresh stream in their own click handler.
+      const streamPromise =
+        attempt === 0 && initialStream ? initialStream : retryStreamRef.current ?? requestCameraStream();
+      const stream = await streamPromise;
       if (cancelled) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
 
+      rememberCameraId(stream);
+      setPermission('granted');
       streamRef.current = stream;
       video.srcObject = stream;
       try {
@@ -149,6 +164,9 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
       stopStream();
       setStarting(false);
       setError(cameraErrorMessage(caught));
+      if (caught instanceof DOMException && (caught.name === 'NotAllowedError' || caught.name === 'SecurityError')) {
+        setPermission('denied');
+      }
     });
 
     return () => {
@@ -157,12 +175,15 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
       stopStream();
       document.body.style.overflow = previousOverflow;
     };
-  }, [attempt]);
+  }, [attempt, initialStream]);
 
   const retry = () => {
     setError(null);
     setStarting(true);
     lastCodeRef.current = null;
+    const nextStream = requestCameraStream();
+    void nextStream.catch(() => {});
+    retryStreamRef.current = nextStream;
     setAttempt((value) => value + 1);
   };
 
@@ -213,6 +234,13 @@ export function BarcodeScanner({ onClose, onDetected, message }: BarcodeScannerP
             {message}
           </p>
         )}
+        {permission === 'denied' ? (
+          <p className="scanner-permission-note">
+            Camera is blocked for this site. Set Camera to Allow in your browser’s site settings, then tap Try again.
+          </p>
+        ) : permission !== 'granted' ? (
+          <p className="scanner-permission-note">Allow camera access once — your browser remembers it for Stashbook.</p>
+        ) : null}
         <p className="scanner-hint">A match opens the log form with that product and size selected.</p>
       </div>
     </div>,
