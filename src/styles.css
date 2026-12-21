@@ -434,6 +434,48 @@ textarea {
   display: none;
 }
 
+.reinstall-banner {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px max(16px, env(safe-area-inset-right, 0px)) 9px max(16px, env(safe-area-inset-left, 0px));
+  color: #4a3510;
+  background: var(--gold-soft);
+  border-bottom: 1px solid #e2cb94;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.reinstall-banner > svg {
+  margin-top: 1px;
+  color: var(--gold-dark);
+}
+
+.reinstall-banner p {
+  flex: 1;
+  margin: 0;
+}
+
+.reinstall-dismiss {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: #5d4418;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.reinstall-dismiss:hover {
+  background: rgba(124, 90, 23, 0.12);
+}
+
 /* ---------- Stats ---------- */
 
 .stats-grid {
@@ -1774,9 +1816,10 @@ button.chip:hover {
 
 .log-topbar {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin-bottom: 11px;
 }
 
 .log-topbar h1 {
@@ -3297,6 +3340,14 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     display: none;
   }
 
+  .app-shell.is-logging .reinstall-banner {
+    padding-top: calc(9px + env(safe-area-inset-top, 0px));
+  }
+
+  .app-shell.is-logging.has-reinstall-banner .page.log-page {
+    padding-top: 12px;
+  }
+
   .page.log-page {
     padding-top: calc(12px + env(safe-area-inset-top, 0px));
   }
@@ -3308,6 +3359,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   }
 
   .log-topbar {
+    gap: 3px;
     margin-bottom: 6px;
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, Bookmark, Download, Search, Settings } from 'lucide-react';
+import { BookOpen, Bookmark, Download, Search, Settings, TriangleAlert, X } from 'lucide-react';
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { useStash } from '../hooks/useStash';
 import { useToast } from '../hooks/toast';
@@ -20,6 +20,30 @@ function useOnlineStatus(): boolean {
   return online;
 }
 
+function isStaleIOSInstall(): boolean {
+  const isIOS =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!isIOS) return false;
+  const probe = document.createElement('div');
+  probe.style.cssText =
+    'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);';
+  document.body.appendChild(probe);
+  const topInset = Number.parseFloat(getComputedStyle(probe).paddingTop) || 0;
+  probe.remove();
+  return topInset > 10;
+}
+
+function shouldShowReinstallNotice(isStandalone: boolean): boolean {
+  if (!isStandalone || !isStaleIOSInstall()) return false;
+  try {
+    return window.sessionStorage.getItem('stashbook.ios-reinstall-dismissed') !== '1';
+  } catch {
+    // Session storage can be blocked; showing the notice is still safe.
+    return true;
+  }
+}
+
 export function Layout() {
   const { saved } = useStash();
   const online = useOnlineStatus();
@@ -27,12 +51,27 @@ export function Layout() {
   const toast = useToast();
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
+  const [showReinstallNotice, setShowReinstallNotice] = useState(() =>
+    shouldShowReinstallNotice(isStandalone),
+  );
 
   // The main column is its own scroll container, so route changes have to reset it
   // rather than the window.
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
+
+  // iOS keeps the status-bar style that was present when the app was added to
+  // the Home Screen. A stale install still reports the status-bar height as a
+  // top safe-area inset even with the corrected meta tag, so surface the fix.
+  const dismissReinstallNotice = () => {
+    setShowReinstallNotice(false);
+    try {
+      window.sessionStorage.setItem('stashbook.ios-reinstall-dismissed', '1');
+    } catch {
+      // Nothing to persist if storage is unavailable.
+    }
+  };
 
   const handleInstall = async () => {
     const outcome = await install();
@@ -46,7 +85,7 @@ export function Layout() {
   const isLogging = location.pathname.startsWith('/log/') || /^\/entries\/[^/]+\/edit\/?$/.test(location.pathname);
 
   return (
-    <div className={`app-shell${isLogging ? ' is-logging' : ''}`}>
+    <div className={`app-shell${isLogging ? ' is-logging' : ''}${showReinstallNotice ? ' has-reinstall-banner' : ''}`}>
       <header className="site-header">
         <div className="header-inner">
           <Link to="/" className="brand" aria-label="Stashbook home">
@@ -106,6 +145,24 @@ export function Layout() {
           </div>
         </div>
       </header>
+
+      {showReinstallNotice && (
+        <div className="reinstall-banner" role="status">
+          <TriangleAlert size={17} aria-hidden="true" />
+          <p>
+            iOS kept Stashbook’s old status-bar setting. Remove the app from your Home Screen, then add it
+            again from Safari to bring the bottom bar down.
+          </p>
+          <button
+            type="button"
+            className="reinstall-dismiss"
+            onClick={dismissReinstallNotice}
+            aria-label="Dismiss notice"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <main className="app-main" ref={mainRef}>
         <Outlet />
