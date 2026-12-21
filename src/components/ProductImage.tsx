@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Leaf } from 'lucide-react';
+import { getMemoryImage, isImageLoaded, markImageLoaded, rememberImage } from '../lib/imageCache';
 
 type ProductImageProps = {
   src: string;
@@ -10,7 +11,8 @@ type ProductImageProps = {
 
 export function ProductImage({ src, alt, className = '', eager = false }: ProductImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const failed = failedSrc !== null && failedSrc === src;
+  const memorySrc = getMemoryImage(src);
+  const failed = failedSrc !== null && failedSrc === src && !memorySrc;
 
   if (!src || failed) {
     return (
@@ -20,13 +22,19 @@ export function ProductImage({ src, alt, className = '', eager = false }: Produc
     );
   }
 
+  const cached = memorySrc !== null || isImageLoaded(src);
+
   return (
     <img
-      src={src}
+      src={memorySrc ?? src}
       alt={alt}
       className={`product-img ${className}`}
-      loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
+      loading={eager || cached ? 'eager' : 'lazy'}
+      decoding={cached ? 'sync' : 'async'}
+      onLoad={() => {
+        markImageLoaded(src);
+        void rememberImage(src);
+      }}
       onError={() => setFailedSrc(src)}
     />
   );

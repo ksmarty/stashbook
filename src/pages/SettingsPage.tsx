@@ -6,6 +6,7 @@ import {
   FileUp,
   HardDrive,
   RefreshCw,
+  Share2,
   Smartphone,
   Trash2,
 } from 'lucide-react';
@@ -30,6 +31,25 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function detectShareMime(): 'application/json' | 'text/plain' | null {
+  if (
+    typeof navigator === 'undefined' ||
+    typeof navigator.share !== 'function' ||
+    typeof navigator.canShare !== 'function'
+  ) {
+    return null;
+  }
+  for (const mime of ['application/json', 'text/plain'] as const) {
+    try {
+      const probe = new File(['{}'], 'stashbook-export.json', { type: mime });
+      if (navigator.canShare({ files: [probe] })) return mime;
+    } catch {
+      // Try the next MIME type; some browsers reject the File constructor probe.
+    }
+  }
+  return null;
+}
+
 export function SettingsPage() {
   const { entries, saved } = useStash();
   const { catalog } = useCatalog();
@@ -37,6 +57,7 @@ export function SettingsPage() {
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const [shareMime] = useState(detectShareMime);
   const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
 
   useEffect(() => {
@@ -75,6 +96,23 @@ export function SettingsPage() {
       toast(`Exported ${payload.entries.length} ${payload.entries.length === 1 ? 'entry' : 'entries'}.`, 'success');
     } catch {
       toast('Could not create the export file in this browser.', 'error');
+    }
+  };
+
+  const handleShareBackup = async () => {
+    if (!shareMime) return;
+    try {
+      const payload = buildExport();
+      const file = new File(
+        [JSON.stringify(payload, null, 2)],
+        `stashbook-export-${todayIso()}.json`,
+        { type: shareMime },
+      );
+      await navigator.share({ files: [file], title: 'Stashbook backup' });
+      toast('Backup shared.', 'success');
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      toast('Could not open the share sheet. Use Export JSON instead.', 'error');
     }
   };
 
@@ -202,6 +240,12 @@ export function SettingsPage() {
               <Download size={18} aria-hidden="true" />
               Export JSON
             </button>
+            {shareMime && (
+              <button type="button" className="btn btn-secondary" onClick={handleShareBackup} disabled={!hasData}>
+                <Share2 size={18} aria-hidden="true" />
+                Save to Files
+              </button>
+            )}
             <button type="button" className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}>
               <FileUp size={18} aria-hidden="true" />
               Import JSON
@@ -215,7 +259,10 @@ export function SettingsPage() {
               aria-label="Import a Stashbook JSON export"
             />
           </div>
-          <p className="field-hint">Imports merge into existing data.</p>
+          <p className="field-hint">
+            Imports merge into existing data. On iPhone, use Save to Files → iCloud Drive for a manual iCloud
+            backup. Automatic sync needs an account and a server.
+          </p>
         </section>
 
         <section className="settings-card">

@@ -323,11 +323,12 @@ export function ImageZoom({ src, alt, onClose }: ImageZoomProps) {
 
 type ZoomableImageProps = {
   src: string;
+  zoomSrc?: string;
   alt: string;
   eager?: boolean;
 };
 
-export function ZoomableImage({ src, alt, eager = false }: ZoomableImageProps) {
+export function ZoomableImage({ src, zoomSrc, alt, eager = false }: ZoomableImageProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -337,7 +338,7 @@ export function ZoomableImage({ src, alt, eager = false }: ZoomableImageProps) {
           <Maximize2 size={14} />
         </span>
       </button>
-      {open && <ImageZoom src={src} alt={alt} onClose={() => setOpen(false)} />}
+      {open && <ImageZoom src={zoomSrc ?? src} alt={alt} onClose={() => setOpen(false)} />}
     </>
   );
 }

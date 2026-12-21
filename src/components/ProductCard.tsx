@@ -18,7 +18,7 @@ export function ProductCard({ product, saved, onToggleSaved }: ProductCardProps)
     <article className="product-card">
       <div className="card-media">
         <Link to={`/catalog/${product.id}`} aria-label={`View ${product.title}`} className="media-link">
-          <ProductImage src={productImage(product, 400)} alt={product.title} />
+          <ProductImage src={productImage(product)} alt={product.title} />
         </Link>
         <span className="badge badge-type card-type">{typeLabel(product.type)}</span>
         <button

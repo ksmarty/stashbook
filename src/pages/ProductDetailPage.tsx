@@ -15,22 +15,20 @@ import { useCatalog } from '../hooks/useCatalog';
 import { useStash } from '../hooks/useStash';
 import { useToast } from '../hooks/toast';
 import {
+  DISPLAY_IMAGE_WIDTH,
+  ZOOM_IMAGE_WIDTH,
   formatPrice,
   formatPriceRange,
   getProductById,
   potencySummary,
   typeLabel,
+  withWidth,
 } from '../lib/catalog';
 import { toggleSaved } from '../lib/storage';
 import { EntryListRow } from '../components/EntryCards';
 import { EmptyState } from '../components/EmptyState';
 import { ProductImage } from '../components/ProductImage';
 import { ZoomableImage } from '../components/ImageZoom';
-
-function withWidth(src: string, width: number): string {
-  if (!src) return '';
-  return `${src}${src.includes('?') ? '&' : '?'}width=${width}`;
-}
 
 export function ProductDetailPage() {
   const { productId } = useParams();
@@ -146,7 +144,12 @@ export function ProductDetailPage() {
       <div className="product-detail">
         <section className="detail-gallery" aria-label="Product images">
           <div className="detail-main-image">
-            <ZoomableImage src={withWidth(mainImage, 900)} alt={`${product.title} by ${product.brand}`} eager />
+            <ZoomableImage
+              src={withWidth(mainImage, DISPLAY_IMAGE_WIDTH)}
+              zoomSrc={withWidth(mainImage, ZOOM_IMAGE_WIDTH)}
+              alt={`${product.title} by ${product.brand}`}
+              eager
+            />
             {product.images.length > 1 && (
               <div className="gallery-arrows">
                 <button
@@ -179,7 +182,7 @@ export function ProductDetailPage() {
                   aria-pressed={index === imageIndex}
                   onClick={() => setImageIndex(index)}
                 >
-                  <ProductImage src={withWidth(src, 160)} alt="" />
+                  <ProductImage src={withWidth(src, DISPLAY_IMAGE_WIDTH)} alt="" />
                 </button>
               ))}
             </div>

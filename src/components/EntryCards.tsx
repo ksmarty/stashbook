@@ -19,7 +19,7 @@ export function EntryListRow({ entry }: { entry: ConsumptionEntry }) {
   return (
     <Link to={`/entries/${entry.id}`} className="entry-row">
       <div className="entry-row-thumb">
-        <ProductImage src={entryImage(entry, 200)} alt={entry.productTitle} />
+        <ProductImage src={entryImage(entry)} alt={entry.productTitle} />
       </div>
       <div className="entry-row-main">
         <p className="eyebrow">{entry.productBrand || 'Unbranded'}</p>
@@ -45,7 +45,7 @@ export function EntryGalleryCard({ entry }: { entry: ConsumptionEntry }) {
   return (
     <Link to={`/entries/${entry.id}`} className="entry-card">
       <div className="entry-card-media">
-        <ProductImage src={entryImage(entry, 500)} alt={entry.productTitle} />
+        <ProductImage src={entryImage(entry)} alt={entry.productTitle} />
         <span className={`rating-pill ${entry.rating > 0 ? 'rated' : ''}`}>
           <Star size={13} fill={entry.rating > 0 ? 'currentColor' : 'none'} aria-hidden="true" />
           {entry.rating > 0 ? entry.rating.toFixed(1).replace(/\.0$/, '') : 'New'}

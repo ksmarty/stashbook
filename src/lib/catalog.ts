@@ -346,10 +346,16 @@ export function findBarcodeMatches(catalog: Catalog | null, scanned: string): Ba
   return ensureBarcodeIndex(catalog).get(key) ?? [];
 }
 
-export function productImage(product: Pick<Product, 'images'>, width = 400): string {
-  const src = product.images[0] ?? '';
+export const DISPLAY_IMAGE_WIDTH = 500;
+export const ZOOM_IMAGE_WIDTH = 1200;
+
+export function withWidth(src: string, width: number): string {
   if (!src) return '';
   return `${src}${src.includes('?') ? '&' : '?'}width=${width}`;
+}
+
+export function productImage(product: Pick<Product, 'images'>, width = DISPLAY_IMAGE_WIDTH): string {
+  return withWidth(product.images[0] ?? '', width);
 }
 
 export function formatPrice(value: number): string {

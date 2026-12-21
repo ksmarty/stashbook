@@ -14,7 +14,7 @@ import {
 import { useCatalog } from '../hooks/useCatalog';
 import { useStash } from '../hooks/useStash';
 import { useToast } from '../hooks/toast';
-import { formatPrice, getProductById, typeLabel } from '../lib/catalog';
+import { DISPLAY_IMAGE_WIDTH, formatPrice, getProductById, typeLabel, withWidth } from '../lib/catalog';
 import { todayIso } from '../lib/entries';
 import {
   MAX_COMMENT_LENGTH,
@@ -154,7 +154,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
         <section className="log-product-card" aria-label="Product being logged">
           <div className="log-product-thumb">
             <ProductImage
-              src={displayImage ? `${displayImage}${displayImage.includes('?') ? '&' : '?'}width=240` : ''}
+              src={withWidth(displayImage, DISPLAY_IMAGE_WIDTH)}
               alt={displayTitle}
               eager
             />

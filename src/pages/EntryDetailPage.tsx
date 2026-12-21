@@ -16,7 +16,7 @@ import {
 import { useCatalog } from '../hooks/useCatalog';
 import { useStash } from '../hooks/useStash';
 import { useToast } from '../hooks/toast';
-import { getProductById, typeLabel } from '../lib/catalog';
+import { ZOOM_IMAGE_WIDTH, getProductById, typeLabel } from '../lib/catalog';
 import { deleteEntry } from '../lib/storage';
 import { entryImage, formatEntryDate, formatLongDate } from '../lib/entries';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -85,7 +85,12 @@ export function EntryDetailPage() {
       <article className="review-card">
         <header className="review-product-strip">
           <div className="review-product-thumb">
-            <ZoomableImage src={entryImage(entry, 300)} alt={entry.productTitle} eager />
+            <ZoomableImage
+              src={entryImage(entry)}
+              zoomSrc={entryImage(entry, ZOOM_IMAGE_WIDTH)}
+              alt={entry.productTitle}
+              eager
+            />
           </div>
           <div className="review-product-copy">
             <p className="eyebrow">{entry.productBrand || 'Unbranded'}</p>

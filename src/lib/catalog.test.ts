@@ -8,9 +8,11 @@ import {
   normaliseBarcode,
   normaliseText,
   potencySummary,
+  productImage,
   searchCatalog,
   tokenize,
   typeLabel,
+  withWidth,
 } from './catalog';
 import type { Catalog, Product } from '../types';
 
@@ -292,6 +294,12 @@ describe('barcode matching', () => {
     expect(findBarcodeMatches(data, '99999999999999')).toEqual([]);
     expect(findBarcodeMatches(data, '')).toEqual([]);
     expect(findBarcodeMatches(null, '694144021627')).toEqual([]);
+  });
+
+  it('uses one canonical display width for product images', () => {
+    expect(productImage(product())).toBe('https://cdn.shopify.com/s/files/1/a.jpg?width=500');
+    expect(productImage(product(), 1200)).toBe('https://cdn.shopify.com/s/files/1/a.jpg?width=1200');
+    expect(withWidth('', 500)).toBe('');
   });
 
   it('returns every variant when one barcode is shared by two sizes', () => {

@@ -1,5 +1,5 @@
 import type { ConsumptionEntry } from '../types';
-import { normaliseText } from './catalog';
+import { DISPLAY_IMAGE_WIDTH, normaliseText, withWidth } from './catalog';
 import { fuzzyTokenInText } from './fuzzy';
 
 export type EntrySort = 'newest' | 'oldest' | 'rating-desc' | 'rating-asc' | 'title';
@@ -126,8 +126,6 @@ export function formatRating(rating: number): string {
   return `${Number.isInteger(rating) ? rating.toFixed(0) : rating.toFixed(1)} / 5`;
 }
 
-export function entryImage(entry: Pick<ConsumptionEntry, 'productImage'>, width = 400): string {
-  const src = entry.productImage;
-  if (!src) return '';
-  return `${src}${src.includes('?') ? '&' : '?'}width=${width}`;
+export function entryImage(entry: Pick<ConsumptionEntry, 'productImage'>, width = DISPLAY_IMAGE_WIDTH): string {
+  return withWidth(entry.productImage, width);
 }

@@ -10,8 +10,8 @@ A local-first PWA for keeping track of what you consume from the Ontario Cannabi
 - **Browse your journal** — list and gallery views with a bottom search dock matching the catalog (search, type chips, rating and sort) and an icon-only list/gallery toggle.
 - **Keep a try list** — save catalog products for later; saved items show whether you have already logged them.
 - **Look closer** — tap any product photo to open a full-screen viewer with pinch, wheel and button zoom up to 3×. Page-level zoom is locked so the app stays put; only the image zooms.
-- **Works offline** — the app shell and the catalog snapshot are precached by a service worker; product images are cached as you view them.
-- **Own your data** — export a JSON backup, import it on another device, or clear everything from Settings.
+- **Works offline** — the app shell and the catalog snapshot are precached by a service worker; product images are cached as you view them, using one canonical width per image and an in-memory blob cache so switching pages does not re-download them.
+- **Own your data** — export a JSON backup, send it to iCloud Drive/Files with the iOS share sheet, import it on another device, or clear everything from Settings.
 
 ## Data and privacy
 
@@ -44,7 +44,7 @@ npm run refresh-dealers
 
 ## Tests
 
-The Vitest suite covers catalog scoring and typo matching, entry filtering and stats, storage validation and export/import failure paths, and dealer indexing/search (54 tests across 5 files).
+The Vitest suite covers catalog scoring and typo matching, entry filtering and stats, storage validation and export/import failure paths, dealer indexing/search, and the in-memory image cache (59 tests across 6 files).
 
 ```bash
 npm test
@@ -70,7 +70,7 @@ npm run refresh-dealers # rebuild public/dealers.json from the OCS store locator
 
 ## PWA and offline
 
-Run `npm run build && npm run preview`, open the preview URL, and install from the browser menu (or Add to Home Screen on mobile). When the app is opened outside standalone mode, a one-time install prompt appears after a second: Chrome/Edge get a native **Install app** button when the browser offers its install event, and other browsers get the matching menu or iOS Share → Add to Home Screen steps. Dismissing it hides it for the rest of the browser session; it never shows inside the installed app. The build generates `dist/manifest.webmanifest` and `dist/sw.js`; the service worker precaches the app shell and the catalog, serves `/journal`, `/saved`, `/settings` and product routes through the navigation fallback, and caches OCS product images with a 30-day, 500-entry cap. Barcode matching uses the precached catalog, so scanning works offline; the camera itself requires HTTPS (or localhost).
+Run `npm run build && npm run preview`, open the preview URL, and install from the browser menu (or Add to Home Screen on mobile). When the app is opened outside standalone mode, a one-time install prompt appears after a second: Chrome/Edge get a native **Install app** button when the browser offers its install event, and other browsers get the matching menu or iOS Share → Add to Home Screen steps. Dismissing it hides it for the rest of the browser session; it never shows inside the installed app. The build generates `dist/manifest.webmanifest` and `dist/sw.js`; the service worker precaches the app shell and the catalog, serves `/journal`, `/saved`, `/settings` and product routes through the navigation fallback, and caches OCS product images with a 90-day, 1,500-entry cap. Product cards and thumbnails request one canonical width (`width=500`); the zoom viewer fetches `width=1200` only when opened. Loaded images are kept as blob URLs in a bounded memory cache (200 entries) for the life of the tab, so navigating between Catalog and Journal reuses them instead of hitting the network. Barcode matching uses the precached catalog, so scanning works offline; the camera itself requires HTTPS (or localhost).
 
 The dev server also enables the service worker (`devOptions` in `vite.config.ts`), so product images are cached while testing against the dev preview as well; its generated `dev-dist/` folder is ignored by git and ESLint. On iOS, the home-screen status bar is configured as `default` (not `black-translucent`) so standalone pages never sit under the status bar or Dynamic Island; iOS caches the status-bar style at install time, so remove and re-add the home-screen icon after changing it. An existing install that still has the old style shows a dismissible in-app notice explaining the reinstall.
 

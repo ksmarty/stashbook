@@ -139,6 +139,7 @@ describe('formatting helpers', () => {
   });
 
   it('appends a width parameter to image urls', () => {
+    expect(entryImage(entry())).toBe('https://cdn.shopify.com/a.jpg?width=500');
     expect(entryImage(entry(), 600)).toBe('https://cdn.shopify.com/a.jpg?width=600');
     expect(entryImage(entry({ productImage: 'https://x.test/a.jpg?foo=1' }), 240)).toBe(
       'https://x.test/a.jpg?foo=1&width=240',
