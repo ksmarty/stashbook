@@ -38,9 +38,12 @@ export function Layout() {
   };
 
   const navClass = ({ isActive }: { isActive: boolean }) => `nav-link${isActive ? ' active' : ''}`;
+  // The log form carries its own fixed Save/Cancel bar; keeping the bottom nav
+  // out of the way stops iOS from floating it above the keyboard.
+  const isLogging = location.pathname.startsWith('/log/') || /^\/entries\/[^/]+\/edit\/?$/.test(location.pathname);
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${isLogging ? ' is-logging' : ''}`}>
       <header className="site-header">
         <div className="header-inner">
           <Link to="/" className="brand" aria-label="Stashbook home">
@@ -105,39 +108,41 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <nav className="bottom-nav" aria-label="Primary mobile">
-        <NavLink
-          to="/"
-          end
-          className={({ isActive }) =>
-            navClass({
-              isActive:
-                isActive ||
-                location.pathname.startsWith('/catalog') ||
-                location.pathname.startsWith('/log/'),
-            })
-          }
-        >
-          <Search size={21} aria-hidden="true" />
-          <span>Search</span>
-        </NavLink>
-        <NavLink
-          to="/journal"
-          className={({ isActive }) =>
-            navClass({ isActive: isActive || location.pathname.startsWith('/entries') })
-          }
-        >
-          <BookOpen size={21} aria-hidden="true" />
-          <span>Journal</span>
-        </NavLink>
-        <NavLink to="/saved" className={navClass}>
-          <span className="bottom-icon-wrap">
-            <Bookmark size={21} aria-hidden="true" />
-            {saved.length > 0 && <span className="nav-count bottom-count">{saved.length}</span>}
-          </span>
-          <span>Try list</span>
-        </NavLink>
-      </nav>
+      {!isLogging && (
+        <nav className="bottom-nav" aria-label="Primary mobile">
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) =>
+              navClass({
+                isActive:
+                  isActive ||
+                  location.pathname.startsWith('/catalog') ||
+                  location.pathname.startsWith('/log/'),
+              })
+            }
+          >
+            <Search size={21} aria-hidden="true" />
+            <span>Search</span>
+          </NavLink>
+          <NavLink
+            to="/journal"
+            className={({ isActive }) =>
+              navClass({ isActive: isActive || location.pathname.startsWith('/entries') })
+            }
+          >
+            <BookOpen size={21} aria-hidden="true" />
+            <span>Journal</span>
+          </NavLink>
+          <NavLink to="/saved" className={navClass}>
+            <span className="bottom-icon-wrap">
+              <Bookmark size={21} aria-hidden="true" />
+              {saved.length > 0 && <span className="nav-count bottom-count">{saved.length}</span>}
+            </span>
+            <span>Try list</span>
+          </NavLink>
+        </nav>
+      )}
     </div>
   );
 }

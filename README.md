@@ -6,7 +6,7 @@ A local-first PWA for keeping track of what you consume from the Ontario Cannabi
 
 - **Search the full OCS catalog** — 4,993 products with brand, format, potency, price, availability, terpenes and product details. Accessories and topicals are excluded. Typo-tolerant fuzzy matching kicks in when a search has no exact hits, and search suggestions are gone — the search box is the first thing on the page.
 - **Scan a barcode** — point the camera at the package and go straight to the log form with the matching product and size selected. Reads EAN/UPC, GS1 DataMatrix (the square codes on most cannabis packaging), GS1-128 and GS1 DataBar Expanded (including stacked), extracting the GTIN from the GS1 application identifiers. A barcode shared by two sizes (the same product) opens the in-stock size; a barcode shared by different products asks you to search by name.
-- **Log what you consumed** — half-star ratings (0.5–5), a comment up to 2,000 characters, the date, the exact variant, where you bought it, and an optional dosage note.
+- **Log what you consumed** — a compact form that fits a phone screen without scrolling: swipe or drag across the stars for a half-step rating (0.5–5), notes that grow as you type (the 2,000-character counter only appears near the limit), the date at the bottom, the exact variant, a dosage note, and where you bought it. The **Bought from** field autocompletes every OCS Authorized Cannabis Store — 1,312 shops across 324 cities — while still accepting any free text you type. Save and Cancel stay pinned to the bottom of the screen.
 - **Browse your journal** — list and gallery views with search, type and rating filters, and sorting.
 - **Keep a try list** — save catalog products for later; saved items show whether you have already logged them.
 - **Look closer** — tap any product photo to open a full-screen viewer with pinch, wheel and button zoom up to 3×. Page-level zoom is locked so the app stays put; only the image zooms.
@@ -20,7 +20,7 @@ Everything you create is stored in `localStorage` under two keys:
 - `stashbook.entries.v1` — consumption entries
 - `stashbook.saved.v1` — saved catalog products
 
-The only network requests are for the app itself, the bundled `catalog.json`, and OCS product images hosted on `cdn.shopify.com`. Nothing is sent anywhere.
+The only network requests are for the app itself, the bundled `catalog.json` and `dealers.json`, and OCS product images hosted on `cdn.shopify.com`. Nothing is sent anywhere. Store suggestions come from the local snapshot, so the field works offline.
 
 ## The OCS catalog
 
@@ -33,6 +33,22 @@ npm run refresh-catalog
 ```
 
 The script walks every page of the feed, normalises the fields Stashbook uses, drops accessories and topicals, and overwrites `public/catalog.json`. Each variant carries the barcode from its OCS SKU (normalised to a zero-padded GTIN-14), which is what the scanner matches against. Rebuild or restart the dev server afterwards so the new snapshot is served and precached.
+
+## Dealer autocomplete
+
+`public/dealers.json` is built from the OCS Authorized Cannabis Stores locator (`https://ocs.ca/pages/store-data`). The current snapshot holds 1,312 stores under 943 shop names in 324 cities. Chain names are qualified with the city (and street address when two shops share both) so every suggestion is a distinct, readable value; the online OCS store is included. Refresh it with:
+
+```bash
+npm run refresh-dealers
+```
+
+## Tests
+
+The Vitest suite covers catalog scoring and typo matching, entry filtering and stats, storage validation and export/import failure paths, and dealer indexing/search (54 tests across 5 files).
+
+```bash
+npm test
+```
 
 ## Stack
 
@@ -49,6 +65,7 @@ npm run typecheck
 npm run lint
 npm test                # unit tests
 npm run refresh-catalog # rebuild public/catalog.json from OCS
+npm run refresh-dealers # rebuild public/dealers.json from the OCS store locator
 ```
 
 ## PWA and offline
@@ -59,7 +76,9 @@ Run `npm run build && npm run preview`, open the preview URL, and install from t
 
 ```
 public/catalog.json        OCS snapshot precached by the service worker
-scripts/refresh-catalog.mjs  rebuilds the snapshot from ocs.ca
+public/dealers.json        OCS Authorized Cannabis Stores snapshot
+scripts/refresh-catalog.mjs  rebuilds the catalog snapshot from ocs.ca
+scripts/refresh-dealers.mjs  rebuilds the dealer snapshot from the OCS store locator
 src/lib/                   catalog + fuzzy search, storage, entry helpers, colocated tests
 src/hooks/                 catalog loading, toast, online status
 src/components/            product cards, star rating, barcode scanner, nav

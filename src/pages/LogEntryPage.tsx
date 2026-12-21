@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -25,6 +25,7 @@ import {
   updateEntry,
 } from '../lib/storage';
 import type { ConsumptionEntry, Product } from '../types';
+import { DealerAutocomplete } from '../components/DealerAutocomplete';
 import { EmptyState } from '../components/EmptyState';
 import { ProductImage } from '../components/ProductImage';
 import { StarRating } from '../components/StarRating';
@@ -35,6 +36,9 @@ type LogFormProps = {
   product: Product | null;
   initialVariant: string;
 };
+
+const COMMENT_MAX_HEIGHT = 168;
+const COMMENT_MIN_HEIGHT = 54;
 
 function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
   const navigate = useNavigate();
@@ -48,6 +52,20 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
   const [purchasedFrom, setPurchasedFrom] = useState(entry?.purchasedFrom ?? '');
   const [dosage, setDosage] = useState(entry?.dosage ?? '');
   const [dateError, setDateError] = useState('');
+  const commentRef = useRef<HTMLTextAreaElement>(null);
+
+  const resizeComment = useCallback(() => {
+    const element = commentRef.current;
+    if (!element) return;
+    element.style.height = 'auto';
+    const natural = element.scrollHeight;
+    element.style.height = `${Math.min(Math.max(natural, COMMENT_MIN_HEIGHT), COMMENT_MAX_HEIGHT)}px`;
+    element.style.overflowY = natural > COMMENT_MAX_HEIGHT ? 'auto' : 'hidden';
+  }, []);
+
+  useLayoutEffect(() => {
+    resizeComment();
+  }, [comment, resizeComment]);
 
   const defaultVariant =
     product?.variants.find((v) => v.available) ?? product?.variants[0] ?? null;
@@ -59,6 +77,7 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
   const displayType = product?.type ?? entry?.productType ?? '';
   const displayImage = product?.images[0] ?? entry?.productImage ?? '';
   const cancelTo = mode === 'edit' && entry ? `/entries/${entry.id}` : product ? `/catalog/${product.id}` : '/';
+  const showCharCount = comment.length >= MAX_COMMENT_LENGTH * 0.9;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -122,17 +141,12 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
 
   return (
     <div className="page log-page">
-      <div className="breadcrumb-row">
+      <header className="log-topbar">
         <Link to={cancelTo} className="back-link">
           <ArrowLeft size={16} aria-hidden="true" />
           {mode === 'edit' ? 'Back to entry' : 'Back to product'}
         </Link>
-      </div>
-
-      <header className="page-header log-header">
-        <div>
-          <h1>{mode === 'edit' ? 'Edit entry' : 'Log entry'}</h1>
-        </div>
+        <h1>{mode === 'edit' ? 'Edit entry' : 'Log entry'}</h1>
       </header>
 
       <form className="log-form" onSubmit={handleSubmit} noValidate>
@@ -151,11 +165,6 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
               {typeLabel(displayType)}
               {chosenVariant ? ` · ${chosenVariant.title} · ${formatPrice(chosenVariant.price)}` : effectiveVariant ? ` · ${effectiveVariant}` : ''}
             </p>
-            {mode === 'new' && product && (
-              <Link to={`/catalog/${product.id}`} className="text-link">
-                View product details
-              </Link>
-            )}
           </div>
         </section>
 
@@ -171,55 +180,35 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
             )}
           </div>
           <div id="rating-control" aria-labelledby="rating-label">
-            <StarRating value={rating} onChange={setRating} size={38} label="Your rating" />
+            <StarRating value={rating} onChange={setRating} size={34} label="Your rating" />
           </div>
-          <p className="field-hint">Left half of a star gives a half rating. Arrow keys fine-tune.</p>
         </section>
 
-        <section className="form-card">
+        <section className="form-card log-notes-card">
           <label htmlFor="comment" className="form-label">
             <MessageSquareText size={15} aria-hidden="true" />
             Notes
           </label>
           <textarea
+            ref={commentRef}
             id="comment"
             className="comment-box"
             value={comment}
             onChange={(event) => setComment(event.target.value)}
             maxLength={MAX_COMMENT_LENGTH}
-            rows={6}
+            rows={2}
             placeholder="Taste, effect, would you buy it again?"
           />
-          <div className="comment-footer">
-            <span className="char-count">
-              {comment.length} / {MAX_COMMENT_LENGTH}
-            </span>
-          </div>
+          {showCharCount && (
+            <div className="comment-footer">
+              <span className="char-count">
+                {comment.length} / {MAX_COMMENT_LENGTH}
+              </span>
+            </div>
+          )}
         </section>
 
-        <section className="form-card form-card-row">
-          <div className="field-group">
-            <label htmlFor="consumed-on" className="form-label">
-              <CalendarDays size={15} aria-hidden="true" />
-              Date
-            </label>
-            <input
-              id="consumed-on"
-              type="date"
-              className="text-input"
-              value={consumedOn}
-              max={today}
-              onChange={(event) => setConsumedOn(event.target.value)}
-              aria-invalid={dateError ? true : undefined}
-              aria-describedby={dateError ? 'date-error' : undefined}
-            />
-            {dateError && (
-              <p id="date-error" className="field-error" role="alert">
-                {dateError}
-              </p>
-            )}
-          </div>
-
+        <section className="form-card form-card-row" aria-label="Size and dosage">
           <div className="field-group">
             <label htmlFor="variant" className="form-label">
               <PenLine size={15} aria-hidden="true" />
@@ -246,34 +235,15 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
                 className="text-input"
                 value={effectiveVariant}
                 onChange={(event) => setVariantTitle(event.target.value)}
-                placeholder="e.g. 3.5g, 1g, 10-pack"
+                placeholder="e.g. 3.5g, 10-pack"
               />
             )}
-          </div>
-        </section>
-
-        <section className="form-card form-card-row" aria-label="Purchase and dosage details">
-          <div className="field-group">
-            <label htmlFor="purchased-from" className="form-label">
-              <Store size={15} aria-hidden="true" />
-              Bought from (optional)
-            </label>
-            <input
-              id="purchased-from"
-              type="text"
-              className="text-input"
-              value={purchasedFrom}
-              maxLength={MAX_PURCHASED_FROM_LENGTH}
-              onChange={(event) => setPurchasedFrom(event.target.value)}
-              placeholder="e.g. OCS, local dispensary, a friend"
-              autoComplete="off"
-            />
           </div>
 
           <div className="field-group">
             <label htmlFor="dosage" className="form-label">
               <FlaskConical size={15} aria-hidden="true" />
-              Dosage (optional)
+              Dosage
             </label>
             <input
               id="dosage"
@@ -282,11 +252,47 @@ function LogForm({ mode, entry, product, initialVariant }: LogFormProps) {
               value={dosage}
               maxLength={MAX_DOSAGE_LENGTH}
               onChange={(event) => setDosage(event.target.value)}
-              placeholder="e.g. 10 mg, 0.3 g, 2 puffs"
+              placeholder="e.g. 10 mg, 0.3 g"
               autoComplete="off"
             />
           </div>
         </section>
+
+        <div className="form-card field-group">
+          <label htmlFor="purchased-from" className="form-label">
+            <Store size={15} aria-hidden="true" />
+            Bought from
+          </label>
+          <DealerAutocomplete
+            id="purchased-from"
+            value={purchasedFrom}
+            onChange={setPurchasedFrom}
+            maxLength={MAX_PURCHASED_FROM_LENGTH}
+            placeholder="Start typing a store, or enter your own"
+          />
+        </div>
+
+        <div className="form-card field-group date-field">
+          <label htmlFor="consumed-on" className="form-label">
+            <CalendarDays size={15} aria-hidden="true" />
+            Date
+          </label>
+          <input
+            id="consumed-on"
+            type="date"
+            className="text-input"
+            value={consumedOn}
+            max={today}
+            onChange={(event) => setConsumedOn(event.target.value)}
+            aria-invalid={dateError ? true : undefined}
+            aria-describedby={dateError ? 'date-error' : undefined}
+          />
+          {dateError && (
+            <p id="date-error" className="field-error" role="alert">
+              {dateError}
+            </p>
+          )}
+        </div>
 
         <div className="form-actions">
           <Link to={cancelTo} className="btn btn-secondary btn-lg">

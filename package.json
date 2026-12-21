@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "refresh-catalog": "node scripts/refresh-catalog.mjs",
+    "refresh-dealers": "node scripts/refresh-dealers.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

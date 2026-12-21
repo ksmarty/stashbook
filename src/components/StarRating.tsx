@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import { Star } from 'lucide-react';
 
 type StarRatingProps = {
@@ -36,6 +36,8 @@ function StarGlyph({ fill, size }: { fill: number; size: number }) {
 export function StarRating({ value, onChange, size = 22, label = 'Rating', showValue = false }: StarRatingProps) {
   const [hover, setHover] = useState<number | null>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
+  const draggingRef = useRef(false);
+  const dragPointerRef = useRef<number | null>(null);
   const display = hover ?? value;
   const interactive = typeof onChange === 'function';
 
@@ -68,6 +70,48 @@ export function StarRating({ value, onChange, size = 22, label = 'Rating', showV
     }
   };
 
+  const applyPointer = (element: HTMLElement, clientX: number) => {
+    onChange(valueFromPointer(element, clientX));
+  };
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    draggingRef.current = true;
+    dragPointerRef.current = event.pointerId;
+    setHover(null);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture is an enhancement; dragging still works without it.
+    }
+    applyPointer(event.currentTarget, event.clientX);
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (draggingRef.current) {
+      if (dragPointerRef.current !== event.pointerId) return;
+      applyPointer(event.currentTarget, event.clientX);
+      return;
+    }
+    if (event.pointerType === 'mouse') {
+      setHover(valueFromPointer(event.currentTarget, event.clientX));
+    }
+  };
+
+  const finishDrag = (event: PointerEvent<HTMLDivElement>, commit: boolean) => {
+    if (!draggingRef.current || dragPointerRef.current !== event.pointerId) return;
+    draggingRef.current = false;
+    dragPointerRef.current = null;
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // A browser-managed cancel may have released capture already.
+    }
+    if (commit) applyPointer(event.currentTarget, event.clientX);
+  };
+
   return (
     <div className="star-input-wrap">
       <div
@@ -75,21 +119,25 @@ export function StarRating({ value, onChange, size = 22, label = 'Rating', showV
         className="star-input"
         role="slider"
         tabIndex={0}
-        aria-label={`${label}. Use arrow keys to change by half a star.`}
+        aria-label={`${label}. Swipe across the stars or use arrow keys to change by half a star.`}
         aria-valuemin={0}
         aria-valuemax={5}
         aria-valuenow={value}
         aria-valuetext={value > 0 ? `${value} out of 5 stars` : 'Unrated'}
         onClick={(event) => {
-          // Keyboard-generated clicks (Enter/Space) carry clientX 0 and would
-          // otherwise jump the rating to 0.5. Arrow/Home/End keys handle input.
-          if (event.detail === 0) return;
-          onChange(valueFromPointer(event.currentTarget, event.clientX));
+          // A click that follows a drag would only repeat the pointer-up value.
+          // Keyboard-generated clicks (Enter/Space) carry detail 0 and would
+          // otherwise jump the rating to 0.5; arrows, Home and End handle keys.
+          if (event.detail === 0 || draggingRef.current) return;
+          applyPointer(event.currentTarget, event.clientX);
         }}
-        onPointerMove={(event) => {
-          if (event.pointerType === 'mouse') setHover(valueFromPointer(event.currentTarget, event.clientX));
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={(event) => finishDrag(event, true)}
+        onPointerCancel={(event) => finishDrag(event, false)}
+        onPointerLeave={() => {
+          if (!draggingRef.current) setHover(null);
         }}
-        onPointerLeave={() => setHover(null)}
         onKeyDown={handleKeyDown}
       >
         {stars}
