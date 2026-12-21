@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BookOpen, Bookmark, Download, Search, Settings, TriangleAlert, X } from 'lucide-react';
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
+import { InstallDialog } from './InstallDialog';
 import { useStash } from '../hooks/useStash';
 import { useToast } from '../hooks/toast';
 
@@ -203,6 +204,8 @@ export function Layout() {
           </NavLink>
         </nav>
       )}
+
+      <InstallDialog suppressed={isLogging} />
     </div>
   );
 }
