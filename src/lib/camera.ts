@@ -138,3 +138,72 @@ export async function queryCameraPermission(): Promise<CameraPermissionState> {
     return 'unknown';
   }
 }
+
+export type CameraZoomRange = {
+  min: number;
+  max: number;
+  step: number;
+};
+
+// Track zoom is a Media Capture extension (Chrome on Android, some desktop
+// cameras). Safari and Firefox omit it, so callers give the slider a software
+// fallback range instead of assuming native zoom exists.
+type ZoomCapabilities = MediaTrackCapabilities & {
+  zoom?: { min?: number; max?: number; step?: number };
+};
+
+type ZoomConstraintSet = MediaTrackConstraintSet & { zoom?: number };
+
+function liveVideoTrack(stream: MediaStream | null): MediaStreamTrack | null {
+  const track = stream?.getVideoTracks?.()[0];
+  if (!track || track.readyState !== 'live') return null;
+  return track;
+}
+
+export function cameraZoomRange(stream: MediaStream | null): CameraZoomRange | null {
+  const track = liveVideoTrack(stream);
+  if (!track || typeof track.getCapabilities !== 'function') return null;
+
+  let capabilities: ZoomCapabilities;
+  try {
+    capabilities = (track.getCapabilities() ?? {}) as ZoomCapabilities;
+  } catch {
+    return null;
+  }
+
+  const zoom = capabilities.zoom;
+  if (!zoom || typeof zoom.max !== 'number' || !Number.isFinite(zoom.max)) return null;
+
+  const min = typeof zoom.min === 'number' && Number.isFinite(zoom.min) ? Math.max(1, zoom.min) : 1;
+  const max = zoom.max;
+  if (max <= min + 0.001) return null;
+
+  const step = typeof zoom.step === 'number' && Number.isFinite(zoom.step) && zoom.step > 0 ? zoom.step : 0.1;
+  return { min, max, step };
+}
+
+/**
+ * Applies a native track zoom. Returns false when the camera rejects it so the
+ * scanner can fall back to cropping the centre of the frame instead.
+ */
+export async function setCameraZoom(stream: MediaStream | null, zoom: number): Promise<boolean> {
+  const track = liveVideoTrack(stream);
+  if (!track || !Number.isFinite(zoom) || typeof track.applyConstraints !== 'function') {
+    return false;
+  }
+
+  try {
+    await track.applyConstraints({
+      advanced: [{ zoom } as ZoomConstraintSet as unknown as MediaTrackConstraintSet],
+    } as MediaTrackConstraints);
+    return true;
+  } catch {
+    try {
+      // Some engines only accept zoom at the top level, like focusCameraAt.
+      await track.applyConstraints({ zoom } as unknown as MediaTrackConstraints);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}

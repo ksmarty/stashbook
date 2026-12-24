@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { focusCameraAt } from './camera';
+import { cameraZoomRange, focusCameraAt, setCameraZoom } from './camera';
 
 type FakeTrackOptions = {
   readyState?: MediaStreamTrackState;
@@ -80,5 +80,73 @@ describe('focusCameraAt', () => {
     });
 
     await expect(focusCameraAt(stream, 0.4, 0.6)).resolves.toBe('failed');
+  });
+});
+
+describe('cameraZoomRange', () => {
+  it('reads the native zoom range and clamps zoom-out below 1×', () => {
+    const stream = fakeStream({ capabilities: { zoom: { min: 0.5, max: 8, step: 0.1 } } });
+
+    expect(cameraZoomRange(stream)).toEqual({ min: 1, max: 8, step: 0.1 });
+  });
+
+  it('defaults missing min and step values', () => {
+    const stream = fakeStream({ capabilities: { zoom: { max: 3 } } });
+
+    expect(cameraZoomRange(stream)).toEqual({ min: 1, max: 3, step: 0.1 });
+  });
+
+  it('returns null without a usable zoom-in range or a live track', () => {
+    expect(cameraZoomRange(null)).toBeNull();
+    expect(cameraZoomRange(fakeStream())).toBeNull();
+    expect(cameraZoomRange(fakeStream({ capabilities: { zoom: { max: 0.8 } } }))).toBeNull();
+    expect(cameraZoomRange(fakeStream({ capabilities: { zoom: { max: 1 } } }))).toBeNull();
+    expect(
+      cameraZoomRange(fakeStream({ readyState: 'ended', capabilities: { zoom: { max: 8 } } })),
+    ).toBeNull();
+  });
+});
+
+describe('setCameraZoom', () => {
+  it('applies native zoom as an advanced constraint', async () => {
+    const applyConstraints = vi.fn().mockResolvedValue(undefined);
+    const stream = fakeStream({
+      capabilities: { zoom: { min: 1, max: 8 } },
+      applyConstraints,
+    });
+
+    await expect(setCameraZoom(stream, 2.4)).resolves.toBe(true);
+    expect(applyConstraints).toHaveBeenCalledWith({ advanced: [{ zoom: 2.4 }] });
+  });
+
+  it('tries a top-level zoom constraint when the advanced one is rejected', async () => {
+    const applyConstraints = vi
+      .fn()
+      .mockRejectedValueOnce(new DOMException('unsupported', 'OverconstrainedError'))
+      .mockResolvedValueOnce(undefined);
+    const stream = fakeStream({
+      capabilities: { zoom: { min: 1, max: 8 } },
+      applyConstraints,
+    });
+
+    await expect(setCameraZoom(stream, 3)).resolves.toBe(true);
+    expect(applyConstraints).toHaveBeenNthCalledWith(1, { advanced: [{ zoom: 3 }] });
+    expect(applyConstraints).toHaveBeenNthCalledWith(2, { zoom: 3 });
+  });
+
+  it('reports false when zoom is rejected, unavailable, or the track is stopped', async () => {
+    const rejecting = fakeStream({
+      capabilities: { zoom: { min: 1, max: 8 } },
+      applyConstraints: vi.fn().mockRejectedValue(new Error('nope')),
+    });
+    const stopped = fakeStream({
+      readyState: 'ended',
+      applyConstraints: vi.fn().mockResolvedValue(undefined),
+    });
+
+    await expect(setCameraZoom(rejecting, 2)).resolves.toBe(false);
+    await expect(setCameraZoom(stopped, 2)).resolves.toBe(false);
+    await expect(setCameraZoom(null, 2)).resolves.toBe(false);
+    await expect(setCameraZoom(rejecting, Number.NaN)).resolves.toBe(false);
   });
 });

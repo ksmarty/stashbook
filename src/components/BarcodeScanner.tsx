@@ -1,17 +1,27 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { CameraOff, ImagePlus, RotateCcw, X } from 'lucide-react';
+import { CameraOff, ImagePlus, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { decodeBarcodeFromFrame, decodeBarcodeFromPhoto } from '../lib/barcodeImage';
 import {
+  cameraZoomRange,
   focusCameraAt,
   queryCameraPermission,
   rememberCameraId,
   requestCameraStream,
+  setCameraZoom,
   type CameraFocusResult,
   type CameraPermissionState,
 } from '../lib/camera';
 
 const MAX_LIVE_EDGE = 1280;
+const MIN_ZOOM = 1;
+const MAX_SOFTWARE_ZOOM = 4;
+const ZOOM_ROUNDING = 10;
+const TAP_SLOP = 10;
+
+function formatZoom(value: number): string {
+  return `${Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1)}×`;
+}
 
 function cameraErrorMessage(error: unknown): string {
   if (error instanceof DOMException) {
@@ -65,6 +75,15 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
   const retryStreamRef = useRef<Promise<MediaStream> | null>(null);
   const onCloseRef = useRef(onClose);
   const onDetectedRef = useRef(onDetected);
+  const [zoom, setZoom] = useState(MIN_ZOOM);
+  const [maxZoom, setMaxZoom] = useState(MAX_SOFTWARE_ZOOM);
+  const [hardwareZoom, setHardwareZoom] = useState(false);
+  const zoomRef = useRef(MIN_ZOOM);
+  const maxZoomRef = useRef(MAX_SOFTWARE_ZOOM);
+  const hardwareZoomRef = useRef(false);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const tapRef = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -151,6 +170,28 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
 
       rememberCameraId(stream);
       setPermission('granted');
+
+      const zoomRange = cameraZoomRange(stream);
+      const nativeMax = zoomRange ? Math.min(MAX_SOFTWARE_ZOOM, zoomRange.max) : MIN_ZOOM;
+      const hasNativeZoom = zoomRange !== null && nativeMax > MIN_ZOOM;
+      hardwareZoomRef.current = hasNativeZoom;
+      setHardwareZoom(hasNativeZoom);
+      const nextMax = hasNativeZoom ? nativeMax : MAX_SOFTWARE_ZOOM;
+      maxZoomRef.current = nextMax;
+      setMaxZoom(nextMax);
+      const currentZoom = Math.min(zoomRef.current, nextMax);
+      zoomRef.current = currentZoom;
+      setZoom(currentZoom);
+      if (hasNativeZoom && currentZoom > MIN_ZOOM) {
+        void setCameraZoom(stream, currentZoom).then((applied) => {
+          if (applied || cancelled || !mountedRef.current) return;
+          hardwareZoomRef.current = false;
+          setHardwareZoom(false);
+          maxZoomRef.current = MAX_SOFTWARE_ZOOM;
+          setMaxZoom(MAX_SOFTWARE_ZOOM);
+        });
+      }
+
       streamRef.current = stream;
       video.srcObject = stream;
       try {
@@ -209,7 +250,17 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
           const height = Math.max(1, Math.round(frameHeight * scale));
           if (canvas.width !== width) canvas.width = width;
           if (canvas.height !== height) canvas.height = height;
-          context.drawImage(video, 0, 0, width, height);
+
+          // Native track zoom changes the camera frame itself. When the device
+          // has no zoom control (iOS Safari, most laptops), crop the centre of
+          // the frame to the same zoom factor and scale it back up. The preview
+          // mirrors that crop with a CSS transform, so both views agree.
+          const zoomFactor = hardwareZoomRef.current ? MIN_ZOOM : zoomRef.current;
+          const sourceWidth = frameWidth / zoomFactor;
+          const sourceHeight = frameHeight / zoomFactor;
+          const sourceX = (frameWidth - sourceWidth) / 2;
+          const sourceY = (frameHeight - sourceHeight) / 2;
+          context.drawImage(video, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, width, height);
           const image = context.getImageData(0, 0, width, height);
           const raw = await decodeBarcodeFromFrame(image);
           if (cancelled) return;
@@ -254,6 +305,105 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
     if (focusNoteTimer.current) window.clearTimeout(focusNoteTimer.current);
   };
 
+  const applyZoom = (value: number) => {
+    const limit = maxZoomRef.current;
+    const clamped = Math.min(limit, Math.max(MIN_ZOOM, value));
+    const next = Math.round(clamped * ZOOM_ROUNDING) / ZOOM_ROUNDING;
+    if (Math.abs(next - zoomRef.current) < 0.001) return;
+    zoomRef.current = next;
+    setZoom(next);
+
+    if (!hardwareZoomRef.current) return;
+    const stream = streamRef.current;
+    void setCameraZoom(stream, next).then((applied) => {
+      if (applied || !mountedRef.current || streamRef.current !== stream) return;
+      // The native zoom call was rejected mid-session. Keep the chosen zoom
+      // with the centre-crop fallback instead of snapping back to 1×.
+      hardwareZoomRef.current = false;
+      setHardwareZoom(false);
+      maxZoomRef.current = MAX_SOFTWARE_ZOOM;
+      setMaxZoom(MAX_SOFTWARE_ZOOM);
+    });
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (starting || error || photoBusy) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture is a convenience for drags off the preview; taps still work.
+    }
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    const count = pointersRef.current.size;
+    if (count === 1) {
+      tapRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+      pinchRef.current = null;
+      return;
+    }
+
+    tapRef.current = null;
+    if (count !== 2) return;
+    const points = Array.from(pointersRef.current.values());
+    const first = points[0];
+    const second = points[1];
+    if (!first || !second) return;
+    pinchRef.current = {
+      distance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
+      zoom: zoomRef.current,
+    };
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const tracked = pointersRef.current.get(event.pointerId);
+    if (!tracked) return;
+    const nextPoint = { x: event.clientX, y: event.clientY };
+    pointersRef.current.set(event.pointerId, nextPoint);
+
+    const tap = tapRef.current;
+    if (tap && tap.id === event.pointerId && !pinchRef.current) {
+      if (Math.hypot(nextPoint.x - tap.x, nextPoint.y - tap.y) > TAP_SLOP) tap.moved = true;
+    }
+
+    const pinch = pinchRef.current;
+    if (!pinch || pointersRef.current.size < 2) return;
+    const points = Array.from(pointersRef.current.values());
+    const first = points[0];
+    const second = points[1];
+    if (!first || !second) return;
+    const distance = Math.max(1, Math.hypot(second.x - first.x, second.y - first.y));
+    applyZoom(pinch.zoom * (distance / pinch.distance));
+  };
+
+  const handlePointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!pointersRef.current.delete(event.pointerId)) return;
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // The browser already released capture when the pointer lifted.
+    }
+
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+    if (pointersRef.current.size > 0) return;
+
+    const tap = tapRef.current;
+    tapRef.current = null;
+    if (tap && tap.id === event.pointerId && !tap.moved) {
+      handleFocusTap(event.clientX, event.clientY);
+    }
+  };
+
+  const handlePointerCancel = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    pointersRef.current.delete(event.pointerId);
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+    const tap = tapRef.current;
+    if (tap && tap.id === event.pointerId) tapRef.current = null;
+    if (pointersRef.current.size === 0) tapRef.current = null;
+  };
+
   const handleFocusTap = (clientX: number | null, clientY: number | null) => {
     const stage = stageRef.current;
     const video = videoRef.current;
@@ -278,6 +428,15 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
       pointX = (localX - (rect.width - shownWidth) / 2) / shownWidth;
       pointY = (localY - (rect.height - shownHeight) / 2) / shownHeight;
     }
+
+    // Software zoom magnifies the centre of the preview, so map the tapped
+    // point back into the unscaled camera frame before asking for focus.
+    if (!hardwareZoomRef.current && zoomRef.current > MIN_ZOOM) {
+      pointX = 0.5 + (pointX - 0.5) / zoomRef.current;
+      pointY = 0.5 + (pointY - 0.5) / zoomRef.current;
+    }
+    pointX = Math.min(1, Math.max(0, pointX));
+    pointY = Math.min(1, Math.max(0, pointY));
 
     focusRingId.current += 1;
     const id = focusRingId.current;
@@ -313,6 +472,15 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
     setFocusNote(null);
     clearFocusTimers();
     lastCodeRef.current = null;
+    hardwareZoomRef.current = false;
+    setHardwareZoom(false);
+    zoomRef.current = MIN_ZOOM;
+    setZoom(MIN_ZOOM);
+    maxZoomRef.current = MAX_SOFTWARE_ZOOM;
+    setMaxZoom(MAX_SOFTWARE_ZOOM);
+    pointersRef.current.clear();
+    tapRef.current = null;
+    pinchRef.current = null;
     const nextStream = requestCameraStream();
     void nextStream.catch(() => {});
     retryStreamRef.current = nextStream;
@@ -363,7 +531,7 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
         <header className="scanner-head">
           <div>
             <h2 id="scanner-title">Scan a barcode or QR code</h2>
-            <p>Point at the code — tap the preview to focus, or choose a photo of one.</p>
+            <p>Point at the code — tap the preview to focus, pinch or slide to zoom, or choose a photo of one.</p>
           </div>
           <button type="button" className="icon-btn scanner-close" onClick={onClose} aria-label="Close scanner">
             <X size={20} aria-hidden="true" />
@@ -378,6 +546,7 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
             playsInline
             autoPlay
             aria-label="Camera preview"
+            style={!hardwareZoom && zoom > MIN_ZOOM ? { transform: `scale(${zoom})` } : undefined}
           />
           {photoBusy ? (
             <div className="scanner-photo-loading" role="status" aria-live="polite">
@@ -391,11 +560,11 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
                 <button
                   type="button"
                   className="scanner-focus-layer"
-                  aria-label="Tap the preview to focus the camera"
-                  onPointerDown={(event) => {
-                    if (event.button !== 0) return;
-                    handleFocusTap(event.clientX, event.clientY);
-                  }}
+                  aria-label="Tap the preview to focus. Pinch to zoom."
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerCancel}
                   onClick={(event) => {
                     // Keyboard and assistive-tech activation has no pointer
                     // coordinates (detail 0); focus the center of the frame.
@@ -417,6 +586,26 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
                 <p className="scanner-focus-note" role="status">
                   {focusNote}
                 </p>
+              )}
+              {!starting && !error && (
+                <div className="scanner-zoom" role="group" aria-label="Camera zoom controls">
+                  <ZoomOut size={15} aria-hidden="true" className="scanner-zoom-icon" />
+                  <input
+                    className="scanner-zoom-range"
+                    type="range"
+                    min={MIN_ZOOM}
+                    max={maxZoom}
+                    step={1 / ZOOM_ROUNDING}
+                    value={zoom}
+                    aria-label="Camera zoom"
+                    aria-valuetext={formatZoom(zoom)}
+                    onChange={(event) => applyZoom(Number(event.target.value))}
+                  />
+                  <span className="scanner-zoom-value" aria-hidden="true">
+                    {formatZoom(zoom)}
+                  </span>
+                  <ZoomIn size={15} aria-hidden="true" className="scanner-zoom-icon" />
+                </div>
               )}
               {starting && !error && <p className="scanner-status">Starting camera…</p>}
               {error && (
