@@ -175,3 +175,56 @@ export async function decodeBarcodeFromPhoto(file: File): Promise<string | null>
 
   return null;
 }
+
+const frameOptions: ReaderOptions[] = [
+  {
+    formats: PHOTO_FORMATS,
+    tryHarder: true,
+    tryRotate: true,
+    tryInvert: true,
+    tryDownscale: true,
+    tryDenoise: true,
+    binarizer: 'LocalAverage',
+    textMode: 'HRI',
+    maxNumberOfSymbols: 1,
+  },
+  {
+    formats: PHOTO_FORMATS,
+    tryHarder: true,
+    tryRotate: true,
+    tryInvert: true,
+    tryDownscale: true,
+    tryDenoise: true,
+    binarizer: 'GlobalHistogram',
+    textMode: 'HRI',
+    maxNumberOfSymbols: 1,
+  },
+];
+
+/**
+ * Decodes one camera frame. Live scanning runs the same zxing-wasm engine as
+ * photo upload, so QR codes and dense GS1 DataMatrix labels (the square
+ * "QR-style" codes on OCS packages) decode here too — the previous
+ * @zxing/browser path missed many of those package codes.
+ */
+export async function decodeBarcodeFromFrame(image: ImageData): Promise<string | null> {
+  if (image.width < 32 || image.height < 32) return null;
+  await ensureDecoder();
+  for (const options of frameOptions) {
+    const text = firstValidText(await readBarcodes(image, options));
+    if (text) return text;
+  }
+
+  // A code held close to the centre can be too small for a full-frame pass on
+  // a wide camera feed. Retry the middle of the frame at its native pixels.
+  const cropWidth = Math.max(32, Math.round(image.width * 0.6));
+  const cropHeight = Math.max(32, Math.round(image.height * 0.6));
+  const cropX = Math.floor((image.width - cropWidth) / 2);
+  const cropY = Math.floor((image.height - cropHeight) / 2);
+  const centre = cropImageData(image, cropX, cropY, cropWidth, cropHeight);
+  for (const options of frameOptions) {
+    const text = firstValidText(await readBarcodes(centre, options));
+    if (text) return text;
+  }
+  return null;
+}

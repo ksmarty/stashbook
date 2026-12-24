@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CATALOG_TYPE_ORDER,
   findBarcodeMatches,
+  findCodeMatches,
   formatPrice,
   formatPriceRange,
   getProductById,
@@ -270,6 +271,14 @@ describe('barcode matching', () => {
     expect(normaliseBarcode('0100841432014087')).toBe(gtin);
   });
 
+  it('normalises GS1 Digital Link QR URLs without mistaking other URLs for GTINs', () => {
+    expect(normaliseBarcode('https://id.gs1.org/01/00694144021627/13/260730/10/ABC')).toBe('00694144021627');
+    expect(normaliseBarcode('https://ocs.ca/01/0694144021627?10=ABC')).toBe('00694144021627');
+    expect(normaliseBarcode('https://id.gs1.org/01/00694144021627?01=00694144021627')).toBe('00694144021627');
+    expect(normaliseBarcode('https://ocs.ca/products/sour-diesel?variant=694144021627')).toBe('');
+    expect(normaliseBarcode('https://example.com/01/not-a-gtin')).toBe('');
+  });
+
   it('normalises the raw values ZXing reports for each supported format', () => {
     // EAN-13, GS1 DataMatrix (leading FNC1 becomes GS), GS1-128, DataBar Expanded.
     expect(normaliseBarcode('671148601727')).toBe('00671148601727');
@@ -277,6 +286,30 @@ describe('barcode matching', () => {
     expect(normaliseBarcode('\u001d0100841432014087\u001d13260730\u001d10033953')).toBe('00841432014087');
     expect(normaliseBarcode('01008414320140871326073010033953')).toBe('00841432014087');
     expect(normaliseBarcode('(01)00841432014087(13)260730(10)033953')).toBe('00841432014087');
+  });
+
+  it('matches OCS product QR links by handle to the default variant', () => {
+    const linked = product({
+      id: 'linked',
+      handle: 'linked-product',
+      variants: [
+        { title: '3.5g', price: 24.99, grams: 3.5, barcode: '00694144021627' },
+        { title: '14g', price: 72.95, grams: 14, barcode: '00694144021634' },
+      ],
+    });
+    const linkData = catalog([linked]);
+
+    expect(findCodeMatches(linkData, 'https://ocs.ca/products/linked-product?variant=12345678901234')).toEqual([
+      { product: linked, variant: linked.variants[0] },
+    ]);
+    expect(findCodeMatches(linkData, 'https://www.ocs.ca/en-ca/products/linked-product')).toEqual([
+      { product: linked, variant: linked.variants[0] },
+    ]);
+    expect(findCodeMatches(linkData, 'https://id.gs1.org/01/00694144021634')).toEqual([
+      { product: linked, variant: linked.variants[1] },
+    ]);
+    expect(findCodeMatches(linkData, 'https://ocs.ca/products/missing')).toEqual([]);
+    expect(findCodeMatches(linkData, 'https://example.com/products/linked-product')).toEqual([]);
   });
 
   it('finds the matching product and variant for any supported scan format', () => {

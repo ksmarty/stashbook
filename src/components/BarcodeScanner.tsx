@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { CameraOff, ImagePlus, RotateCcw, X } from 'lucide-react';
-import type { IScannerControls } from '@zxing/browser';
-import type { DecodeHintType } from '@zxing/library';
-import { decodeBarcodeFromPhoto } from '../lib/barcodeImage';
+import { decodeBarcodeFromFrame, decodeBarcodeFromPhoto } from '../lib/barcodeImage';
 import {
   focusCameraAt,
   queryCameraPermission,
@@ -12,6 +10,8 @@ import {
   type CameraFocusResult,
   type CameraPermissionState,
 } from '../lib/camera';
+
+const MAX_LIVE_EDGE = 1280;
 
 function cameraErrorMessage(error: unknown): string {
   if (error instanceof DOMException) {
@@ -61,7 +61,6 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(true);
   const streamRef = useRef<MediaStream | null>(null);
-  const controlsRef = useRef<IScannerControls | null>(null);
   const lastCodeRef = useRef<{ value: string; at: number } | null>(null);
   const retryStreamRef = useRef<Promise<MediaStream> | null>(null);
   const onCloseRef = useRef(onClose);
@@ -120,9 +119,13 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
       onDetectedRef.current(value);
     };
 
+    let scanTimer: number | null = null;
+
     const stopStream = () => {
-      controlsRef.current?.stop();
-      controlsRef.current = null;
+      if (scanTimer !== null) {
+        window.clearTimeout(scanTimer);
+        scanTimer = null;
+      }
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       video.srcObject = null;
@@ -132,9 +135,15 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
       // The first attempt uses the stream already requested inside the click
       // handler, which keeps the permission prompt tied to a user gesture on
       // iOS. Retries request a fresh stream in their own click handler.
-      const streamPromise =
-        attempt === 0 && initialStream ? initialStream : retryStreamRef.current ?? requestCameraStream();
-      const stream = await streamPromise;
+      const initial = await (attempt === 0 && initialStream ? initialStream : retryStreamRef.current ?? requestCameraStream());
+      // React StrictMode (dev) runs this effect, its cleanup, then the effect
+      // again. Cleanup stops the tracks of the shared first-run stream, leaving
+      // the second run looking at ended tracks (a 2x2 static video). Detect
+      // that and open a fresh stream instead of scanning a dead preview.
+      let stream = initial;
+      if (stream.getVideoTracks().every((track) => track.readyState === 'ended')) {
+        stream = await requestCameraStream();
+      }
       if (cancelled) {
         stream.getTracks().forEach((track) => track.stop());
         return;
@@ -147,45 +156,79 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
       try {
         await video.play();
       } catch {
-        // ZXing attaches the stream and starts playback itself; a rejected early play is not fatal.
+        // A rejected early play resolves once the painted frame arrives; the
+        // video element is muted and playsInline, so retry a moment later.
       }
       if (cancelled) return;
 
-      // ZXing covers every package code OCS uses, including 2D DataMatrix and
-      // GS1 DataBar, which the native BarcodeDetector API does not support.
-      const [browser, library] = await Promise.all([import('@zxing/browser'), import('@zxing/library')]);
-      if (cancelled) return;
-
-      const hints = new Map<DecodeHintType, unknown>();
-      hints.set(library.DecodeHintType.POSSIBLE_FORMATS, [
-        library.BarcodeFormat.EAN_13,
-        library.BarcodeFormat.EAN_8,
-        library.BarcodeFormat.UPC_A,
-        library.BarcodeFormat.UPC_E,
-        library.BarcodeFormat.CODE_128,
-        library.BarcodeFormat.DATA_MATRIX,
-        library.BarcodeFormat.QR_CODE,
-        library.BarcodeFormat.RSS_14,
-        library.BarcodeFormat.RSS_EXPANDED,
-      ]);
-      // GS1-128 encodes FNC1 as a separator; without this ZXing drops it and
-      // the GTIN can run into the batch number.
-      hints.set(library.DecodeHintType.ASSUME_GS1, true);
-      hints.set(library.DecodeHintType.TRY_HARDER, true);
-      const reader = new browser.BrowserMultiFormatReader(hints, {
-        delayBetweenScanAttempts: 140,
-        delayBetweenScanSuccess: 600,
-      });
-      const controls = await reader.decodeFromStream(stream, video, (result) => {
-        if (result) handleCode(result.getText());
-      });
-      if (cancelled) {
-        controls.stop();
-        return;
+      if (!video.videoWidth || !video.videoHeight) {
+        await new Promise<void>((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(waitTimer);
+            video.removeEventListener('loadedmetadata', finish);
+            resolve();
+          };
+          const waitTimer = window.setTimeout(finish, 1200);
+          video.addEventListener('loadedmetadata', finish);
+        });
       }
-      controlsRef.current = controls;
+      if (cancelled) return;
+      if (!video.videoWidth || !video.videoHeight) {
+        throw new Error('The camera opened, but its preview is not ready yet. Tap Try again.');
+      }
+
+      // Live frames use the same bundled zxing-wasm engine as photo upload,
+      // which reads QR codes and the dense GS1 Data Matrix / DataBar package
+      // codes used on OCS products. Decoding is asynchronous; each frame waits
+      // for the previous decode before sampling the next one.
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) throw new Error('This browser cannot read the camera preview.');
+
+      const scheduleScan = (delay = 120) => {
+        if (cancelled) return;
+        scanTimer = window.setTimeout(() => {
+          void scanFrame();
+        }, delay);
+      };
+
+      const scanFrame = async () => {
+        if (cancelled) return;
+        try {
+          const frameWidth = video.videoWidth;
+          const frameHeight = video.videoHeight;
+          if (!frameWidth || !frameHeight) {
+            scheduleScan(160);
+            return;
+          }
+          const scale = Math.min(1, MAX_LIVE_EDGE / Math.max(frameWidth, frameHeight));
+          const width = Math.max(1, Math.round(frameWidth * scale));
+          const height = Math.max(1, Math.round(frameHeight * scale));
+          if (canvas.width !== width) canvas.width = width;
+          if (canvas.height !== height) canvas.height = height;
+          context.drawImage(video, 0, 0, width, height);
+          const image = context.getImageData(0, 0, width, height);
+          const raw = await decodeBarcodeFromFrame(image);
+          if (cancelled) return;
+          if (raw) handleCode(raw);
+          scheduleScan();
+        } catch (caught: unknown) {
+          if (cancelled) return;
+          setStarting(false);
+          setError(
+            caught instanceof Error && caught.message
+              ? caught.message
+              : 'The camera opened, but barcode scanning could not start. Tap Try again.',
+          );
+        }
+      };
+
       setStarting(false);
       setError(null);
+      scheduleScan();
     };
 
     start().catch((caught: unknown) => {
@@ -293,7 +336,7 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
       if (!mountedRef.current) return;
       if (!raw) {
         setPhotoError(
-          'No barcode found in that photo. Get closer, keep the whole barcode in frame, and try again.',
+          'No barcode or QR code found in that photo. Get closer, keep the whole code in frame, and try again.',
         );
         return;
       }
@@ -319,8 +362,8 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
       <div className="scanner-sheet" ref={sheetRef} tabIndex={-1}>
         <header className="scanner-head">
           <div>
-            <h2 id="scanner-title">Scan a barcode</h2>
-            <p>Point at the barcode — tap the preview to focus, or choose a photo of one.</p>
+            <h2 id="scanner-title">Scan a barcode or QR code</h2>
+            <p>Point at the code — tap the preview to focus, or choose a photo of one.</p>
           </div>
           <button type="button" className="icon-btn scanner-close" onClick={onClose} aria-label="Close scanner">
             <X size={20} aria-hidden="true" />
@@ -340,7 +383,7 @@ export function BarcodeScanner({ onClose, onDetected, message, initialStream }: 
             <div className="scanner-photo-loading" role="status" aria-live="polite">
               <span className="scanner-spinner" aria-hidden="true" />
               <strong>Reading your photo…</strong>
-              <p>Searching the image for a barcode. This can take a few seconds.</p>
+              <p>Searching the image for a barcode or QR code. This can take a few seconds.</p>
             </div>
           ) : (
             <>

@@ -5,7 +5,7 @@ import { ScanBarcode, Search, SearchX, SlidersHorizontal, TriangleAlert, X } fro
 import { useCatalog } from '../hooks/useCatalog';
 import { useStash } from '../hooks/useStash';
 import { useToast } from '../hooks/toast';
-import { CATALOG_TYPE_ORDER, findBarcodeMatches, searchCatalog, typeLabel } from '../lib/catalog';
+import { CATALOG_TYPE_ORDER, findCodeMatches, searchCatalog, typeLabel } from '../lib/catalog';
 import type { CatalogSort } from '../lib/catalog';
 import { toggleSaved } from '../lib/storage';
 import { ProductCard } from '../components/ProductCard';
@@ -111,13 +111,13 @@ export function CatalogPage() {
 
   const handleBarcode = (raw: string) => {
     if (!catalog) {
-      setScanMessage('The catalog is still loading. Try that barcode again in a moment.');
+      setScanMessage('The catalog is still loading. Try that code again in a moment.');
       return;
     }
 
-    const matches = findBarcodeMatches(catalog, raw);
+    const matches = findCodeMatches(catalog, raw);
     if (matches.length === 0) {
-      setScanMessage(`No OCS product matches barcode ${raw}. Try another barcode, or close and search by name.`);
+      setScanMessage('No OCS product matches that code. Try another barcode or QR code, or close and search by name.');
       return;
     }
 
@@ -129,7 +129,7 @@ export function CatalogPage() {
           match.product.title === first?.title && match.product.brand === first?.brand,
       );
       if (!sameProduct) {
-        setScanMessage('That barcode matches more than one product. Close the scanner and search by name.');
+        setScanMessage('That code matches more than one product. Close the scanner and search by name.');
         return;
       }
     }
@@ -321,8 +321,8 @@ export function CatalogPage() {
               type="button"
               className="icon-btn scan-btn"
               onClick={openScanner}
-              aria-label="Scan a barcode"
-              title="Scan a barcode"
+              aria-label="Scan a barcode or QR code"
+              title="Scan a barcode or QR code"
             >
               <ScanBarcode size={19} aria-hidden="true" />
             </button>

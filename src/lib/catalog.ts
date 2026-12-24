@@ -41,6 +41,32 @@ export type BarcodeMatch = {
   variant: ProductVariant;
 };
 
+function ocsProductFromUrl(catalog: Catalog, input: string): Product | null {
+  const urlMatch = input.match(/https?:\/\/[^\s]+/i);
+  if (!urlMatch) return null;
+  let url: URL;
+  try {
+    url = new URL(urlMatch[0]);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.toLowerCase();
+  if (host !== 'ocs.ca' && !host.endsWith('.ocs.ca')) return null;
+
+  const segments = url.pathname.split('/').filter(Boolean);
+  const productIndex = segments.findIndex((segment) => segment.toLowerCase() === 'products');
+  if (productIndex === -1) return null;
+  let handle = segments[productIndex + 1];
+  if (!handle) return null;
+  try {
+    handle = decodeURIComponent(handle);
+  } catch {
+    // Use the raw path segment; handles are plain ASCII in the OCS catalog.
+  }
+  const needle = handle.toLowerCase();
+  return catalog.products.find((product) => product.handle.toLowerCase() === needle) ?? null;
+}
+
 export function loadCatalog(): Promise<Catalog> {
   if (!catalogPromise) {
     catalogPromise = fetch(`${import.meta.env.BASE_URL}catalog.json`)
@@ -292,9 +318,52 @@ export function getProductById(catalog: Catalog | null, id: string | undefined):
  * application identifier 01, often with batch/expiry fields after it, so pull
  * that 14-digit value out before comparing.
  */
+function canonicalGtin(digits: string): string {
+  if (digits.length === 14) return digits;
+  if (digits.length === 8 || digits.length === 12 || digits.length === 13) return digits.padStart(14, '0');
+  return '';
+}
+
+/**
+ * GS1 Digital Link QR codes put the same GTIN in a URL path (or query):
+ * `https://id.gs1.org/01/00800447003356/13/260915/10/PDP00009`.
+ * Parsing the URL before scraping digits keeps domain names and Shopify
+ * variant ids from being mistaken for a GTIN.
+ */
+function gs1DigitalLinkGtin(text: string): string | null {
+  const urlMatch = text.match(/https?:\/\/[^\s]+/i);
+  if (!urlMatch) return null;
+  let url: URL;
+  try {
+    url = new URL(urlMatch[0]);
+  } catch {
+    return null;
+  }
+  const segments = url.pathname.split('/').filter(Boolean);
+  for (let index = 0; index < segments.length - 1; index += 1) {
+    const ai = segments[index];
+    if (ai !== '01') continue;
+    const raw = segments[index + 1] ?? '';
+    let value = raw;
+    try {
+      value = decodeURIComponent(raw);
+    } catch {
+      // Keep the raw segment; an invalid escape simply won't match a GTIN.
+    }
+    const gtin = /^\d{8,14}$/.test(value) ? canonicalGtin(value) : '';
+    if (gtin) return gtin;
+  }
+  const query = url.searchParams.get('01');
+  if (query && /^\d{8,14}$/.test(query)) return canonicalGtin(query) || null;
+  return null;
+}
+
 export function normaliseBarcode(input: string): string {
   const text = input.trim();
   if (!text) return '';
+
+  const urlMatch = text.match(/https?:\/\/[^\s]+/i);
+  if (urlMatch) return gs1DigitalLinkGtin(urlMatch[0]) ?? '';
 
   const parenthesised = text.match(/\(01\)\s*(\d{14})/);
   if (parenthesised?.[1]) return parenthesised[1];
@@ -333,6 +402,23 @@ export function findBarcodeMatches(catalog: Catalog | null, scanned: string): Ba
   const key = normaliseBarcode(scanned);
   if (!key) return [];
   return ensureBarcodeIndex(catalog).get(key) ?? [];
+}
+
+/**
+ * Any code a customer can scan from a package or a QR link: GS1 DataMatrix /
+ * DataBar / Code 128 GTINs, GS1 Digital Link QR codes, and plain OCS product
+ * QR links. A product link has no GTIN in it, so it matches by handle and
+ * picks the default (first) variant.
+ */
+export function findCodeMatches(catalog: Catalog | null, scanned: string): BarcodeMatch[] {
+  if (!catalog) return [];
+  const barcodeMatches = findBarcodeMatches(catalog, scanned);
+  if (barcodeMatches.length > 0) return barcodeMatches;
+
+  const product = ocsProductFromUrl(catalog, scanned);
+  if (!product) return [];
+  const variant = product.variants[0];
+  return variant ? [{ product, variant }] : [];
 }
 
 export const DISPLAY_IMAGE_WIDTH = 500;
